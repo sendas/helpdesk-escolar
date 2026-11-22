@@ -66,6 +66,8 @@ class Ticket(Base):
     provider_thread_id: Mapped[str | None] = mapped_column(String(255), nullable=True)
     room_id: Mapped[int | None] = mapped_column(ForeignKey("rooms.id"), nullable=True, index=True)
     room: Mapped["Room"] = relationship("Room", lazy="selectin")
+    # Request from the "Sem acesso" form: who asked (they have no account to log in with) — JSON
+    external_contact: Mapped[str | None] = mapped_column(Text, nullable=True)
     # The support company's own number for this ticket ("#8591"), put in the subject of later emails
     provider_ref: Mapped[str | None] = mapped_column(String(30), nullable=True)
     closed_via_email: Mapped[bool] = mapped_column(Boolean, default=False)

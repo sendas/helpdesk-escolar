@@ -3,7 +3,7 @@ import { api } from '../boot/axios'
 export interface School { id: number; name: string; short_name: string; address?: string }
 export interface Room { id: number; school_id: number; code?: string | null; name: string; kind: string; label: string; active: boolean }
 export interface RecentRoomTicket { id: number; title: string; status: string; created_at: string; can_open: boolean }
-export interface Category { id: number; name: string; description?: string; email_to?: string; color: string; icon: string; sla_hours: number; warning_enabled?: boolean; warning_text?: string; room_required?: boolean }
+export interface Category { id: number; name: string; description?: string; email_to?: string; color: string; icon: string; sla_hours: number; warning_enabled?: boolean; warning_text?: string; room_required?: boolean; access_kind?: string | null }
 export interface UserBrief { id: number; username: string; email: string; display_name: string; department?: string; role: string; role_label?: string; effective_role_key?: string; is_technician?: boolean }
 export interface HelpdeskGroupBrief { id: number; name: string; description?: string; members?: UserBrief[] }
 
@@ -19,7 +19,7 @@ export interface TicketDetail extends TicketListItem { description: string; comm
 export interface PaginatedTickets { items: TicketListItem[]; total: number; page: number; size: number }
 export interface KnowledgeArticle { id: number; title: string; body: string; is_published: boolean; category_id?: number | null; category?: Category | null; updated_at: string }
 
-export async function getTickets(params: { page?: number; size?: number; status?: string; status_in?: string[]; overdue?: boolean; expiring?: boolean; category_id?: number; exclude_category_ids?: number[]; school_id?: number; assignee_id?: number; priority?: string; search?: string; admin?: boolean; is_escalated?: boolean }) {
+export async function getTickets(params: { page?: number; size?: number; status?: string; status_in?: string[]; overdue?: boolean; expiring?: boolean; category_id?: number; category_ids?: number[]; exclude_category_ids?: number[]; school_id?: number; assignee_id?: number; priority?: string; search?: string; admin?: boolean; is_escalated?: boolean }) {
   const prefix = params.admin ? '/api/v1/admin' : '/api/v1'
   const p = { ...params }
   delete (p as any).admin

@@ -473,6 +473,23 @@
               </div>
             </div>
 
+            <!-- Request from the "Não consigo entrar" form: who the person is (they have no account) -->
+            <div v-if="ticket.external_contact" class="contact-card">
+              <div class="contact-title"><span class="material-icons">contact_mail</span> {{ ticket.external_contact.kind_label || 'Pedido sem acesso' }}</div>
+              <dl>
+                <div><dt>Perfil</dt><dd>{{ ticket.external_contact.profile_label }}</dd></div>
+                <div v-if="ticket.external_contact.student_number"><dt>N.º do cartão</dt><dd>{{ ticket.external_contact.student_number }}</dd></div>
+                <div v-if="ticket.external_contact.year || ticket.external_contact.class_name"><dt>Ano / turma</dt><dd>{{ ticket.external_contact.year }} {{ ticket.external_contact.class_name }}</dd></div>
+                <div v-if="ticket.external_contact.recruitment_group"><dt>Grupo</dt><dd>{{ ticket.external_contact.recruitment_group }}</dd></div>
+                <div v-if="ticket.external_contact.school"><dt>Escola indicada</dt><dd>{{ ticket.external_contact.school }}</dd></div>
+                <div><dt>Email</dt><dd><a v-if="ticket.external_contact.email" :href="`mailto:${ticket.external_contact.email}`">{{ ticket.external_contact.email }}</a><template v-else>— (não indicou)</template></dd></div>
+                <div><dt>Telefone</dt><dd><a v-if="ticket.external_contact.phone" :href="`tel:${ticket.external_contact.phone}`">{{ ticket.external_contact.phone }}</a><template v-else>—</template></dd></div>
+              </dl>
+              <p class="contact-hint">{{ ticket.external_contact.email
+                ? 'As respostas (não privadas) seguem por email para esta pessoa, e as respostas dela voltam para este ticket.'
+                : 'Esta pessoa não indicou email: contacte-a pelo telefone ou através da escola e registe o contacto numa nota.' }}</p>
+            </div>
+
             <div v-if="canManageEmailNotifications" class="email-notification-panel">
               <div>
                 <strong>Atualizações por email</strong>
@@ -2193,6 +2210,13 @@ function formatSize(size: number) {
 }
 
 .details-title { font-weight: 600; font-size: 14px; margin-bottom: 16px; }
+.contact-card { border: 1px solid var(--c-border); border-radius: 10px; padding: 12px 14px; margin: 8px 0 12px; background: var(--c-primary-soft, rgba(61, 82, 213, .05)); }
+.contact-title { display: flex; align-items: center; gap: 6px; font-weight: 800; font-size: 13px; margin-bottom: 8px; }
+.contact-title .material-icons { font-size: 17px; color: var(--c-primary); }
+.contact-card dl { margin: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 6px 12px; }
+.contact-card dt { font-size: 10.5px; font-weight: 800; text-transform: uppercase; letter-spacing: .04em; color: var(--c-muted); }
+.contact-card dd { margin: 1px 0 0; font-size: 13px; word-break: break-word; }
+.contact-hint { font-size: 12px; color: var(--c-muted); margin: 10px 0 0; line-height: 1.45; }
 .details-summary { display: none; }
 
 @media (max-width: 900px) {

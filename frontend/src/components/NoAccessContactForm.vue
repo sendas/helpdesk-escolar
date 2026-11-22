@@ -10,6 +10,14 @@
       </div>
     </template>
     <template v-else>
+      <div class="nac-label">Não consigo entrar em…</div>
+      <div class="nac-kinds" role="radiogroup" aria-label="Onde não consegue entrar">
+        <button v-for="k in KINDS" :key="k.key" type="button" class="nac-profile" :class="{ on: form.kind === k.key }"
+                role="radio" :aria-checked="form.kind === k.key" @click="form.kind = k.key">
+          <span class="material-icons">{{ k.icon }}</span>{{ k.label }}
+        </button>
+      </div>
+      <div class="nac-label">Sou…</div>
       <div class="nac-profiles" role="radiogroup" aria-label="Quem é">
         <button v-for="p in PROFILES" :key="p.key" type="button" class="nac-profile" :class="{ on: form.profile === p.key }"
                 role="radio" :aria-checked="form.profile === p.key" @click="form.profile = p.key">
@@ -18,7 +26,7 @@
       </div>
       <div v-if="isStudent" class="nac-warn" role="note">
         <span class="material-icons">info</span>
-        <span>Este formulário é <strong>só para problemas de acesso ao email institucional e ao Microsoft Teams</strong>
+        <span>Este formulário é <strong>só para problemas de acesso {{ form.kind === 'inovar' ? 'ao Inovar' : 'ao email institucional e ao Microsoft Teams' }}</strong>
           (por exemplo: não consegue entrar, esqueceu-se da palavra-passe ou a conta está bloqueada).</span>
       </div>
       <p class="nac-hint">
@@ -58,7 +66,8 @@
 </template>
 
 <script setup lang="ts">
-// "Não tenho acesso ao mail institucional" on the login screen, for docentes, não docentes and alunos
+// "Não consigo entrar" on the login screen (email institucional / Teams, or Inovar), for docentes, não docentes and
+// alunos. Each request becomes a ticket (backend services/access_service.py)
 import { computed, ref } from 'vue'
 import { sendNoAccessContact } from '../api/auth'
 import { errorMessage } from '../utils/feedback'
@@ -69,8 +78,12 @@ const PROFILES = [
   { key: 'nao_docente', label: 'Não docente', icon: 'badge' },
   { key: 'aluno', label: 'Aluno', icon: 'backpack' },
 ]
+const KINDS = [
+  { key: 'mail', label: 'Mail institucional / Teams', icon: 'mail' },
+  { key: 'inovar', label: 'Inovar', icon: 'school' },
+]
 const YEARS = ['5.º', '6.º', '7.º', '8.º', '9.º', '10.º', '11.º', '12.º']
-const form = ref({ profile: 'docente', name: '', email: '', phone: '', recruitment_group: '', school: '', message: '',
+const form = ref({ kind: 'mail', profile: 'docente', name: '', email: '', phone: '', recruitment_group: '', school: '', message: '',
   student_number: '', year: '', class_name: '' })
 const sending = ref(false)
 const sent = ref(false)
@@ -93,7 +106,7 @@ async function submit() {
   const f = form.value
   try {
     await sendNoAccessContact({
-      profile: f.profile, name: f.name.trim(), email: f.email.trim(), phone: f.phone.trim(),
+      kind: f.kind, profile: f.profile, name: f.name.trim(), email: f.email.trim(), phone: f.phone.trim(),
       recruitment_group: f.profile === 'docente' ? f.recruitment_group.trim() : '', school: f.school.trim(), message: f.message.trim(),
       student_number: isStudent.value ? f.student_number.trim().toLowerCase() : '', year: isStudent.value ? f.year : '',
       class_name: isStudent.value ? f.class_name.trim().toUpperCase() : '',
@@ -109,6 +122,8 @@ async function submit() {
 
 <style scoped>
 .nac-profiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 12px; }
+.nac-kinds { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; margin-bottom: 10px; }
+.nac-label { font-size: 12px; font-weight: 800; color: var(--c-muted); margin: 0 0 5px; }
 .nac-profile { display: inline-flex; flex-direction: column; align-items: center; gap: 2px; border: 1px solid var(--c-border); background: var(--c-surface); color: var(--c-text); border-radius: 10px; padding: 8px 4px; font-size: 12.5px; font-weight: 700; cursor: pointer; }
 .nac-profile .material-icons { font-size: 20px; color: var(--c-muted); }
 .nac-profile.on { border-color: var(--c-primary); background: var(--c-primary-soft); color: var(--c-primary); }

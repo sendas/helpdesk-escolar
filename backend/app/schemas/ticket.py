@@ -1,5 +1,5 @@
 from datetime import datetime
-from pydantic import BaseModel, ConfigDict, model_validator
+from pydantic import BaseModel, ConfigDict, field_validator, model_validator
 from app.models.ticket import TicketStatus, TicketPriority
 from app.schemas.user import HelpdeskGroupRead, UserRead
 from app.schemas.category import CategoryRead
@@ -151,12 +151,26 @@ class TicketRead(BaseModel):
     category: CategoryRead
     school: SchoolRead | None = None
     room: RoomRead | None = None
+    external_contact: dict | None = None
     comments: list[CommentRead] = []
     attachments: list[AttachmentRead] = []
     watchers: list[UserRead] = []
     events: list[TicketEventRead] = []
     rating: "TicketRatingRead | None" = None
     resolved_at: datetime | None = None
+
+    @field_validator("external_contact", mode="before")
+    @classmethod
+    def _contact(cls, v):
+        import json
+        if not v:
+            return None
+        if isinstance(v, dict):
+            return v
+        try:
+            return json.loads(v)
+        except (TypeError, ValueError):
+            return None
 
     @model_validator(mode="after")
     def _hide_private_messages(self):

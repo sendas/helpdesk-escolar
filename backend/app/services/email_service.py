@@ -148,7 +148,8 @@ async def send_no_access_contact(to_email: str, contact_data: dict) -> None:
 
     try:
         message = MessageSchema(
-            subject=f"[Helpdesk] Sem acesso ao mail institucional — {contact_data.get('name', 'Desconhecido')}"
+            subject=(f"[Ticket #{contact_data['request_id']}] " if contact_data.get("request_id") else "[Helpdesk] ")
+                    + f"{contact_data.get('kind_label') or 'Sem acesso ao mail institucional'} — {contact_data.get('name', 'Desconhecido')}"
                     + (f" (aluno {contact_data.get('student_number')}, {contact_data.get('year')} {contact_data.get('class_name')})" if contact_data.get("is_student") else ""),
             recipients=[to_email],
             body=html_body,
@@ -257,8 +258,23 @@ DEMO_DOMAIN = "@demo.escola.pt"
 
 
 def is_demo_address(email: str | None) -> bool:
-    """Demo accounts (demo_teacher@demo.escola.pt…) have made-up addresses: nothing is ever sent to them."""
-    return (email or "").strip().lower().endswith(DEMO_DOMAIN)
+    """Demo accounts (demo_teacher@demo.escola.pt…) and people who gave no email in the "Sem acesso" form
+    (…@sem-email.invalid) have made-up addresses: nothing is ever sent to them."""
+    e = (email or "").strip().lower()
+    return e.endswith(DEMO_DOMAIN) or e.endswith(".invalid")
+
+
+async def _no_link_for(to_email: str) -> bool:
+    """People of the "Sem acesso" form cannot log in: their emails carry no "Abrir ticket" link (they answer by email)."""
+    try:
+        from sqlalchemy import func, select
+        from app.database import AsyncSessionLocal
+        from app.models.user import User
+        async with AsyncSessionLocal() as db:
+            provider = (await db.execute(select(User.auth_provider).where(func.lower(User.email) == to_email.strip().lower()))).scalars().first()
+        return provider == "external"
+    except Exception:
+        return False
 
 
 async def _with_place(data: dict) -> dict:
@@ -298,6 +314,8 @@ async def send_ticket_notification(to_email: str, event: str, ticket_data: dict)
     if is_demo_address(to_email):
         return
     ticket_data = _normalize_ticket_data(await _with_place(ticket_data))
+    if await _no_link_for(to_email):
+        ticket_data["no_link"] = True
     ticket_id = ticket_data.get("id")
 
     if not ticket_id or _DIGEST_WINDOW_SECONDS <= 0:
@@ -317,7 +335,10 @@ async def send_ticket_email_now(to_email: str, event: str, ticket_data: dict) ->
     """Right away, never merged into a digest (emails that carry their own full context, e.g. to the support company)."""
     if not settings.mail_server or _is_hidden_demo_action() or is_demo_address(to_email):
         return
-    await _send_single(to_email, event, _normalize_ticket_data(await _with_place(ticket_data)))
+    data = _normalize_ticket_data(await _with_place(ticket_data))
+    if await _no_link_for(to_email):
+        data["no_link"] = True
+    await _send_single(to_email, event, data)
 
 
 async def _debounced_flush(key: tuple[str, int], to_email: str) -> None:
@@ -336,6 +357,8 @@ async def _debounced_flush(key: tuple[str, int], to_email: str) -> None:
 
 
 async def _send_single(to_email: str, event: str, ticket_data: dict) -> None:
+    if ticket_data.get("no_link"):
+        ticket_data = {**ticket_data, "ticket_url": ""}
     try:
         template = jinja_env.get_template(f"ticket_{event}.html")
         html_body = template.render(**ticket_data)
@@ -418,7 +441,7 @@ async def _send_digest(to_email: str, events: list[dict]) -> None:
         "id": latest.get("id"),
         "title": latest.get("title"),
         "status": latest.get("status"),
-        "ticket_url": latest.get("ticket_url"),
+        "ticket_url": "" if latest.get("no_link") else latest.get("ticket_url"),
         "school": latest.get("school"),
         "room": latest.get("room"),
         "lines": lines,

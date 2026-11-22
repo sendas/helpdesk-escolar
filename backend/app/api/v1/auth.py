@@ -23,6 +23,7 @@ class DemoLoginRequest(BaseModel):
 
 class NoAccessContactRequest(BaseModel):
     profile: str = Field("docente", max_length=20)  # docente | nao_docente | aluno
+    kind: str = Field("mail", max_length=20)  # mail (email institucional / Teams) | inovar
     name: str = Field(..., min_length=1, max_length=200)
     email: str = Field("", max_length=200)
     student_number: str = Field("", max_length=20)
@@ -44,6 +45,12 @@ async def get_or_create_user(db: AsyncSession, info: dict) -> User:
 
     if user:
         user.last_login = datetime.utcnow()
+        if user.auth_provider == "external":
+            # Someone who had asked for help through the "Sem acesso" form now logs in: their own account from now on
+            user.auth_provider = info.get("auth_provider") or "azure"
+            user.username = info["username"]
+            if info.get("display_name"):
+                user.display_name = info["display_name"]
         if info.get("display_name"):
             user.directory_name = info["display_name"]
         if info.get("onprem_dn") is not None:
@@ -208,7 +215,7 @@ async def demo_login(data: DemoLoginRequest, request: Request, db: AsyncSession 
 @router.post("/no-access-contact")
 async def no_access_contact(data: NoAccessContactRequest, request: Request, db: AsyncSession = Depends(get_db)):
     from app.api.v1.settings import _read_settings
-    from app.models.access_request import AccessRequest
+    from app.services import access_service
 
     contact_key = f"contact:{rate_limit.client_ip(request)}"
     rate_limit.check(contact_key, 5, 3600, "Já enviou várias mensagens. Aguarde um pouco antes de enviar outra.")
@@ -229,22 +236,27 @@ async def no_access_contact(data: NoAccessContactRequest, request: Request, db: 
     elif not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", contact_email):
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Indique um email válido para podermos responder.")
 
-    # Kept in the helpdesk ("Pedidos sem acesso"), where the team answers it; the email is only the alert
-    req = AccessRequest(
-        profile=profile, name=data.name.strip(), email=contact_email, phone=data.phone.strip(),
-        student_number=data.student_number.strip().lower(), year=data.year.strip(), class_name=data.class_name.strip().upper(),
-        school=data.school.strip(), recruitment_group=data.recruitment_group.strip(), message=data.message.strip(),
-    )
-    db.add(req)
-    await db.commit()
-    await db.refresh(req)
+    # A ticket in the "Sem acesso…" category, handled like any other (routing rules, assignment…); the email is the alert
+    kind = data.kind if data.kind in access_service.KINDS else "mail"
+    fields = {
+        "profile": profile, "name": data.name.strip(), "email": contact_email, "phone": data.phone.strip(),
+        "student_number": data.student_number.strip().lower(), "year": data.year.strip(), "class_name": data.class_name.strip().upper(),
+        "school": data.school.strip(), "recruitment_group": data.recruitment_group.strip(), "message": data.message.strip(),
+    }
+    ticket = await access_service.create_ticket(db, fields, kind)
+    if contact_email:
+        # Confirmation to the person (no link: they cannot log in); replying to it adds to the ticket
+        await email_service.send_ticket_email_now(contact_email, "created", {
+            "id": ticket.id, "title": ticket.title, "description": data.message.strip(), "category": ticket.category.name,
+            "priority": ticket.priority.value, "school": ticket.school.name if ticket.school else ""})
     if not to_email or not settings.mail_server:
         return {"sent": True}
     await email_service.send_no_access_contact(
         to_email,
         {
-            "request_id": req.id,
-            "request_url": f"{settings.frontend_url.rstrip('/')}/admin/sem-acesso?pedido={req.id}",
+            "request_id": ticket.id,
+            "kind_label": access_service.KINDS[kind][0],
+            "request_url": email_service.build_ticket_url(ticket.id),
             "profile": {"docente": "Docente", "nao_docente": "Não docente", "aluno": "Aluno"}[profile],
             "is_student": profile == "aluno",
             "student_number": data.student_number.strip().lower(),

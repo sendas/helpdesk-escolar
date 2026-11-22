@@ -11,6 +11,7 @@ class CategoryCreate(BaseModel):
     warning_enabled: bool = False
     warning_text: str | None = None
     room_required: bool = False
+    access_kind: str | None = None
 
 
 class CategoryUpdate(BaseModel):
@@ -38,3 +39,4 @@ class CategoryRead(BaseModel):
     warning_enabled: bool = False
     warning_text: str | None = None
     room_required: bool = False
+    access_kind: str | None = None

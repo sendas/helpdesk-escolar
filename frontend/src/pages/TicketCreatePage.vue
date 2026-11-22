@@ -389,7 +389,8 @@ onMounted(async () => {
     auth.isAdmin ? getGroups() : Promise.resolve([]),
     getPublicSettings(),
   ])
-  categories.value = cats
+  // "Sem acesso…" categories belong to the login screen form: only the team can file a ticket in them by hand
+  categories.value = auth.isStaff ? cats : cats.filter((c: any) => !c.access_kind)
   schools.value = schs
   if (schs.length === 1) pickSchool(schs[0].id)
   groups.value = grps as HelpdeskGroup[]

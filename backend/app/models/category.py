@@ -17,5 +17,7 @@ class Category(Base):
     warning_text: Mapped[str | None] = mapped_column(Text, nullable=True)
     # Tickets of this category must say which room (classroom equipment, projectors…)
     room_required: Mapped[bool] = mapped_column(Boolean, default=False)
+    # "mail" / "inovar": the category of the "Sem acesso" form requests (not offered in Novo ticket)
+    access_kind: Mapped[str | None] = mapped_column(String(20), nullable=True)
 
     tickets: Mapped[list["Ticket"]] = relationship("Ticket", back_populates="category")

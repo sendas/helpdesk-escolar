@@ -84,6 +84,7 @@ async def admin_list_tickets(
     size: int = Query(20, ge=1, le=100),
     status: TicketStatus | None = None,
     category_id: int | None = None,
+    category_ids: list[int] | None = Query(None),
     school_id: int | None = None,
     assignee_id: int | None = None,
     priority: str | None = None,
@@ -107,6 +108,8 @@ async def admin_list_tickets(
         query = query.where(Ticket.status == status)
     if category_id:
         query = query.where(Ticket.category_id == category_id)
+    if category_ids:
+        query = query.where(Ticket.category_id.in_(category_ids))
     if school_id:
         query = query.where(Ticket.school_id == school_id)
     if assignee_id:

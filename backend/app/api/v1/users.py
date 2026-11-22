@@ -110,7 +110,7 @@ async def list_users(
     db: AsyncSession = Depends(get_db),
     _: User = Depends(require_perm("tickets.manage", "tickets.view_all", "users.manage")),
 ):
-    result = await db.execute(select(User).order_by(User.display_name))
+    result = await db.execute(select(User).where(User.auth_provider != "external").order_by(User.display_name))
     return result.scalars().all()
 
 
@@ -126,7 +126,8 @@ async def search_users(
     current_user: User = Depends(get_current_user),
 ):
     term = q.strip()
-    query = select(User).where(User.is_active.is_(True), User.id != current_user.id)
+    # People of the "Sem acesso" form (no account) are never offered to assign, mention or follow
+    query = select(User).where(User.is_active.is_(True), User.id != current_user.id, User.auth_provider != "external")
     if technicians_only:
         query = query.where(or_(User.role == UserRole.TECHNICIAN, User.is_technician.is_(True)))
     if staff_only:

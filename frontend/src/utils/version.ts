@@ -1,10 +1,23 @@
-export const APP_VERSION = '2.18.1'
-export const APP_VERSION_DATE = '2026-11-19'
-export const APP_VERSION_TIME = '10:06'
+export const APP_VERSION = '2.19.0'
+export const APP_VERSION_DATE = '2026-11-22'
+export const APP_VERSION_TIME = '21:40'
 
 export const APP_CREDIT = 'Um projeto desenvolvido por Pedro Sendas Pereira, professor de informática do Agrupamento de Escolas Eça de Queirós.'
 
 export const RELEASE_NOTES = [
+  {
+    version: '2.19.0',
+    date: '2026-11-22',
+    time: '21:40',
+    title: 'Pedidos sem acesso tratados como tickets; também Inovar',
+    changes: [
+      'Cada pedido do formulário do ecrã de entrada passa a ser um ticket, nas categorias "Sem acesso ao mail institucional" ou "Sem acesso ao Inovar": pode ser atribuído, ter mensagens privadas e notas internas, ser encaminhado para a empresa de apoio, aparecer no quadro e nas estatísticas.',
+      'As regras de encaminhamento (Definições → Encaminhamento) aplicam-se a estas categorias, por exemplo para enviar os pedidos de Inovar sempre à mesma pessoa.',
+      'As respostas no ticket seguem por email para a pessoa (sem link, porque ela não consegue entrar) e as respostas dela por email voltam para o ticket. O ticket mostra a ficha de contacto (perfil, n.º de aluno, turma, escola, email, telefone).',
+      'O formulário passa a chamar-se "Não consigo entrar (mail institucional ou Inovar)" e pergunta onde é que a pessoa não consegue entrar.',
+      'Administração → Pedidos sem acesso mostra estes tickets (em aberto, resolvidos, por tipo). Os pedidos guardados na versão anterior foram convertidos em tickets.',
+    ],
+  },
   {
     version: '2.18.1',
     date: '2026-11-19',

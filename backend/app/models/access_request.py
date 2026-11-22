@@ -28,6 +28,8 @@ class AccessRequest(Base):
     handled_by_id: Mapped[int | None] = mapped_column(ForeignKey("users.id"), nullable=True)
     # Imported from an earlier alert email ("Importar pedidos anteriores"): its Message-ID, to import it only once
     source_message_id: Mapped[str | None] = mapped_column(String(500), nullable=True, unique=True)
+    # Since v2.19 every request is a ticket: the ticket this one became
+    ticket_id: Mapped[int | None] = mapped_column(ForeignKey("tickets.id"), nullable=True)
 
     handled_by: Mapped["User"] = relationship("User", lazy="selectin")
     messages: Mapped[list["AccessRequestMessage"]] = relationship(

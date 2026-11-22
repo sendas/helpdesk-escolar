@@ -229,16 +229,16 @@ async def _import_messages(db: AsyncSession, messages: list[dict]) -> dict:
 
     for msg in messages:
         if msg.get("access_request_id"):
-            from app.api.v1.access_requests import add_inbound_reply
-            try:
-                msg["processed"] = await add_inbound_reply(db, msg["access_request_id"], msg["sender_email"], msg["body"], msg["message_id"])
-                await db.commit()
-            except Exception:
-                await db.rollback()
-                msg["failed"] = True
-                logger.exception("Access request reply import failed (#%s)", msg.get("access_request_id"))
-            processed += 1 if msg.get("processed") else 0
-            continue
+            # A reply to an answer sent by v2.18 ("[Acesso #N]"): that request is now a ticket
+            from app.models.access_request import AccessRequest
+            req = await db.get(AccessRequest, msg["access_request_id"])
+            if not req or not req.ticket_id:
+                skipped += 1
+                continue
+            msg["ticket_id"] = req.ticket_id
+            msg.pop("access_request_id")
+            msg.setdefault("status_action", None)
+            msg.setdefault("private", False)
         try:
             processed_one = await _import_message(db, msg)
             await db.commit()
@@ -257,7 +257,7 @@ async def _import_messages(db: AsyncSession, messages: list[dict]) -> dict:
     for msg in messages:
         if msg.get("access_request_id"):
             continue
-        if msg.get("processed"):
+        if msg.get("processed") and msg.get("ticket_id"):
             from app.services.realtime_hooks import notify_ticket
             await notify_ticket(msg["ticket_id"])
             if msg.get("body") and not msg.get("private") and not msg.get("status_action"):

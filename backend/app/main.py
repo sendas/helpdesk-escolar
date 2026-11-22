@@ -62,6 +62,8 @@ async def _add_missing_columns(conn) -> None:
         await conn.execute(text("ALTER TABLE categories ADD COLUMN warning_enabled BOOLEAN NOT NULL DEFAULT 0"))
     if "warning_text" not in existing_cat:
         await conn.execute(text("ALTER TABLE categories ADD COLUMN warning_text TEXT"))
+    if "access_kind" not in existing_cat:
+        await conn.execute(text("ALTER TABLE categories ADD COLUMN access_kind VARCHAR(20)"))
     if "room_required" not in existing_cat:
         await conn.execute(text("ALTER TABLE categories ADD COLUMN room_required BOOLEAN NOT NULL DEFAULT 0"))
 
@@ -139,8 +141,15 @@ async def _add_missing_columns(conn) -> None:
     if "mention_ids" not in {row[1] for row in rows_c2}:
         await conn.execute(text("ALTER TABLE comments ADD COLUMN mention_ids VARCHAR(500)"))
 
+    # 7l. Requests from the "Sem acesso" form are tickets (contact of the person in external_contact)
+    cols_t4 = {row[1] for row in await conn.execute(text("PRAGMA table_info(tickets)"))}
+    if "external_contact" not in cols_t4:
+        await conn.execute(text("ALTER TABLE tickets ADD COLUMN external_contact TEXT"))
+
     # 7k. Pedidos sem acesso imported from earlier alert emails
     cols_ar = {row[1] for row in await conn.execute(text("PRAGMA table_info(access_requests)"))}
+    if cols_ar and "ticket_id" not in cols_ar:
+        await conn.execute(text("ALTER TABLE access_requests ADD COLUMN ticket_id INTEGER REFERENCES tickets(id)"))
     if cols_ar and "source_message_id" not in cols_ar:
         await conn.execute(text("ALTER TABLE access_requests ADD COLUMN source_message_id VARCHAR(500)"))
         await conn.execute(text("CREATE UNIQUE INDEX IF NOT EXISTS ix_access_requests_source ON access_requests (source_message_id)"))
@@ -256,6 +265,14 @@ async def lifespan(app: FastAPI):
     from app.services.room_service import seed_rooms
     async with AsyncSessionLocal() as db:
         await seed_rooms(db)
+    from app.services import access_service
+    async with AsyncSessionLocal() as db:
+        await access_service.ensure_categories(db)
+    try:
+        async with AsyncSessionLocal() as db:
+            await access_service.convert_old_requests(db)
+    except Exception:
+        logging.getLogger(__name__).exception("Conversão dos pedidos sem acesso em tickets falhou")
     from app.api.v1.settings import apply_settings_migrations
     apply_settings_migrations()
     from app.services.permissions import ensure_default_roles

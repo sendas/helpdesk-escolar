@@ -53,7 +53,7 @@
 
         <button class="lg-btn-help" type="button" @click="openContactForm">
           <span class="material-icons">help_outline</span>
-          Não tenho acesso ao mail institucional
+          Não consigo entrar (mail institucional ou Inovar)
         </button>
 
         <DemoLoginPicker v-if="demoProfiles.length" :profiles="demoProfiles" />
@@ -133,7 +133,7 @@
         <div class="modal-head">
           <div style="font-weight:700;font-size:16px;display:flex;align-items:center;gap:8px">
             <span class="material-icons" style="font-size:20px;color:var(--c-primary)">mail</span>
-            Não tenho acesso ao mail institucional
+            Não consigo entrar (mail institucional ou Inovar)
           </div>
           <button class="hd-icon-btn" @click="closeContactForm" title="Fechar">
             <span class="material-icons">close</span>

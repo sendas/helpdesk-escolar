@@ -392,53 +392,76 @@ async def test_ticket_emails_say_school_and_room(client, people, api, monkeypatc
         assert "Escola Eça de Queirós" in body and "Sala 36 · EQ36" in body
 
 
-async def test_access_requests_are_answered_in_the_helpdesk(client, people, api, monkeypatch):
+async def test_access_requests_are_tickets(client, people, api, monkeypatch):
+    """The "Sem acesso" form opens a ticket in its own category: routing rules, answers by email to the person,
+    their replies by email, private messages… as for any ticket."""
     from app.config import settings
     from app.database import AsyncSessionLocal
     from app.services import email_ingest, email_service
     sent = []
 
-    async def fake_reply(to, data):
-        sent.append((to, data))
-        return True
+    async def fake(to, event, data):
+        sent.append((to, event, data))
 
-    monkeypatch.setattr(email_service, "send_access_reply", fake_reply)
-    monkeypatch.setattr(settings, "mail_server", "")   # the alert email is not needed for the request to be kept
-    r = await client.post(f"{api}/auth/no-access-contact", json={
-        "profile": "aluno", "name": "Rayannah Sibindy Ibrahimo", "email": "ibrahimorayannah@gmail.com", "student_number": "a32399",
-        "year": "11.º", "class_name": "e2", "school": "Secundária Eça de Queirós", "phone": "912000000",
-        "message": "Não consigo aceder ao e-mail institucional nem ao Teams."})
-    assert r.status_code == 200
-    lst = (await client.get(f"{api}/access-requests", headers=people["tec"]["h"])).json()
-    req = next(i for i in lst["items"] if i["student_number"] == "a32399")
-    assert req["status"] == "new" and req["class_name"] == "E2" and lst["counts"]["new"] >= 1
-    assert (await client.get(f"{api}/access-requests", headers=people["prof"]["h"])).status_code == 403
-    assert (await client.get(f"{api}/access-requests/count", headers=people["tec"]["h"])).json()["new"] >= 1
+    monkeypatch.setattr(settings, "mail_server", "smtp.test")
+    monkeypatch.setattr(email_service, "send_ticket_notification", fake)
+    monkeypatch.setattr(email_service, "send_ticket_email_now", fake)
+    monkeypatch.setattr(email_service, "send_no_access_contact", lambda *a, **k: _noop())
 
-    # Answer by email: goes to the person, the request waits for them
-    d = (await client.post(f"{api}/access-requests/{req['id']}/reply", headers=people["tec"]["h"],
-                           json={"body": "A sua palavra-passe foi reposta: abc123. Mude-a no primeiro acesso."})).json()
-    assert d["status"] == "answered" and sent[0][0] == "ibrahimorayannah@gmail.com" and sent[0][1]["id"] == req["id"]
-    # An internal note does not email anyone
-    await client.post(f"{api}/access-requests/{req['id']}/reply", headers=people["tec"]["h"], json={"body": "Liguei à mãe.", "kind": "note"})
-    assert len(sent) == 1
+    summary = (await client.get(f"{api}/access-requests/summary", headers=people["tec"]["h"])).json()
+    cats = {c["kind"]: c["id"] for c in summary["categories"]}
+    assert set(cats) == {"mail", "inovar"}
+    assert (await client.get(f"{api}/access-requests/summary", headers=people["prof"]["h"])).status_code == 403
+    # A routing rule for "Sem acesso ao Inovar" sends those requests to tec2
+    r = await client.post(f"{api}/admin/routing-rules", headers=people["adm"]["h"], json={"category_id": cats["inovar"], "assignee_id": people["tec2"]["id"]})
+    assert r.status_code == 201
 
-    # The person answers the email: back into the same request, which waits for the team again (once only)
+    from app.services import rate_limit
+    rate_limit._hits.clear()   # the form allows only a few requests per hour from one address
+    form = {"profile": "aluno", "name": "Rayannah Sibindy Ibrahimo", "email": "ibrahimorayannah@gmail.com", "student_number": "a32399",
+            "year": "11.º", "class_name": "e2", "school": "Secundária Eça de Queirós", "phone": "912000000",
+            "message": "Não consigo aceder ao e-mail institucional nem ao Teams."}
+    assert (await client.post(f"{api}/auth/no-access-contact", json=form)).status_code == 200
+    assert (await client.post(f"{api}/auth/no-access-contact", json={**form, "kind": "inovar", "message": "Não entro no Inovar."})).status_code == 200
+    lst = (await client.get(f"{api}/admin/tickets", params={"category_ids": [cats["mail"], cats["inovar"]], "size": 50}, headers=people["tec"]["h"])).json()
+    mine = [t for t in lst["items"] if "Rayannah" in t["title"]]
+    assert len(mine) == 2
+    mail_t = next(t for t in mine if t["category"]["id"] == cats["mail"])
+    inovar_t = next(t for t in mine if t["category"]["id"] == cats["inovar"])
+    assert inovar_t["assignees"][0]["id"] == people["tec2"]["id"]          # routing rule
+    assert mail_t["school"]["name"] == "Escola Eça de Queirós"             # school recognised from the text
+    assert "aluno a32399, 11.º E2" in mail_t["title"]
+    detail = (await client.get(f"{api}/tickets/{mail_t['id']}", headers=people["tec"]["h"])).json()
+    assert detail["external_contact"]["student_number"] == "a32399" and detail["external_contact"]["phone"] == "912000000"
+    assert ("ibrahimorayannah@gmail.com", "created") in [(to, ev) for to, ev, _ in sent]
+    # The person is not offered as a user to assign or mention
+    found = (await client.get(f"{api}/users/search", params={"q": "Rayannah"}, headers=people["tec"]["h"])).json()
+    assert found == []
+
+    # A public answer goes to the person by email; a private message stays among the team
+    sent.clear()
+    await client.post(f"{api}/tickets/{mail_t['id']}/comments", headers=people["tec"]["h"], json={"body": "Palavra-passe reposta."})
+    assert ("ibrahimorayannah@gmail.com", "commented") in [(to, ev) for to, ev, _ in sent]
+    r = await client.post(f"{api}/tickets/{mail_t['id']}/comments", headers=people["tec"]["h"],
+                          json={"body": "Confirma na secretaria?", "private_to_ids": [people["tec2"]["id"]]})
+    assert r.status_code == 201
+    # Her reply by email comes back into the ticket
     msg = email_ingest._parse_graph_message({
-        "subject": f"RE: [Acesso #{req['id']}] Acesso ao mail institucional",
+        "subject": f"RE: [Ticket #{mail_t['id']}] {mail_t['title']} — Nova resposta",
         "from": {"emailAddress": {"address": "IbrahimoRayannah@gmail.com"}},
         "body": {"contentType": "text", "content": "Já consegui entrar, obrigada!"}, "internetMessageId": "<x1@gmail.com>"})
-    stranger = {**msg, "sender_email": "outro@gmail.com", "message_id": "<x2@gmail.com>"}
-    async with AsyncSessionLocal() as db:
-        await email_ingest._import_messages(db, [msg, stranger])
     async with AsyncSessionLocal() as db:
         await email_ingest._import_messages(db, [msg])
-    d = (await client.get(f"{api}/access-requests/{req['id']}", headers=people["tec"]["h"])).json()
-    assert d["status"] == "new"
-    assert [m["kind"] for m in d["messages"]] == ["email", "note", "inbound"]
-    assert d["messages"][-1]["body"] == "Já consegui entrar, obrigada!"
-    d = (await client.patch(f"{api}/access-requests/{req['id']}", headers=people["tec"]["h"], json={"status": "closed"})).json()
-    assert d["status"] == "closed"
+    bodies = [c["body"] for c in (await client.get(f"{api}/tickets/{mail_t['id']}", headers=people["tec"]["h"])).json()["comments"]]
+    assert "Já consegui entrar, obrigada!" in bodies
+    # Without email: the request still becomes a ticket, and nothing is ever emailed to the made-up address
+    sent.clear()
+    assert (await client.post(f"{api}/auth/no-access-contact", json={**form, "email": "", "name": "Aluno Sem Email"})).status_code == 200
+    assert sent == []
+
+
+async def _noop():
+    return None
 
 
 async def test_earlier_access_requests_are_imported_from_the_alert_emails(client, people, api, monkeypatch):
@@ -476,5 +499,27 @@ async def test_earlier_access_requests_are_imported_from_the_alert_emails(client
     assert r.status_code == 200 and r.json()["added"] == 1
     r = await client.post(f"{api}/access-requests/import-previous", headers=people["tec"]["h"], json={"days": 365})
     assert r.json()["added"] == 0   # only once
-    items = (await client.get(f"{api}/access-requests", params={"state": "all", "q": "a32399"}, headers=people["tec"]["h"])).json()["items"]
-    assert len([i for i in items if i["name"] == "Rayannah Sibindy Ibrahimo"]) >= 1
+    lst = (await client.get(f"{api}/admin/tickets", params={"search": "Rayannah", "size": 50}, headers=people["tec"]["h"])).json()
+    imported = [t for t in lst["items"] if t["created_at"].startswith("2026-11-17")]
+    assert len(imported) == 1 and imported[0]["category"]["name"] == "Sem acesso ao mail institucional"
+
+
+async def test_requests_of_the_previous_version_become_tickets(client, people, api):
+    from app.database import AsyncSessionLocal
+    from app.models.access_request import AccessRequest, AccessRequestMessage
+    from app.services import access_service
+    async with AsyncSessionLocal() as db:
+        r = AccessRequest(profile="docente", name="Ana Lúcia Ferreira", email="ana.ferreira@gmail.com", school="Escola Básica Vasco da Gama",
+                          message="Esqueci-me da palavra-passe.", status="answered")
+        r.messages.append(AccessRequestMessage(author_id=people["tec"]["id"], kind="email", body="Reposta: abc123."))
+        r.messages.append(AccessRequestMessage(author_id=people["tec"]["id"], kind="note", body="Confirmado com a secretaria."))
+        db.add(r)
+        await db.commit()
+        rid = r.id
+    async with AsyncSessionLocal() as db:
+        assert await access_service.convert_old_requests(db) == 1
+        assert await access_service.convert_old_requests(db) == 0   # once only
+        tid = (await db.get(AccessRequest, rid)).ticket_id
+    t = (await client.get(f"{api}/tickets/{tid}", headers=people["tec"]["h"])).json()
+    assert t["status"] == "waiting_user" and t["school"]["name"] == "Escola Vasco da Gama"
+    assert [(c["body"], c["is_internal"]) for c in t["comments"]] == [("Reposta: abc123.", False), ("Confirmado com a secretaria.", True)]

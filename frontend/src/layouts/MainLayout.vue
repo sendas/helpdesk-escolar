@@ -73,7 +73,7 @@
           </router-link>
           <router-link v-if="auth.can('access_requests.manage')" class="hd-nav-item" :class="{ active: $route.path === '/admin/sem-acesso' }" to="/admin/sem-acesso" @click="mobileMenuOpen = false">
             <span class="material-icons">contact_mail</span> Pedidos sem acesso
-            <span v-if="accessWaiting" class="hd-nav-badge warn" title="Pedidos por responder">{{ accessWaiting }}</span>
+            <span v-if="accessWaiting" class="hd-nav-badge warn" title="Pedidos ainda sem ninguém a tratar">{{ accessWaiting }}</span>
           </router-link>
           <router-link v-if="auth.isStaff" class="hd-nav-item" :class="{ active: $route.path === '/admin/manutencao' }" to="/admin/manutencao" @click="mobileMenuOpen = false">
             <span class="material-icons">event_repeat</span> Manutenção planeada
@@ -294,7 +294,7 @@
 </template>
 
 <script setup lang="ts">
-import { accessRequestsWaiting } from '../api/accessRequests'
+import { getAccessSummary } from '../api/accessRequests'
 import { ref, reactive, computed, onBeforeUnmount, onMounted, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from '../stores/auth'
@@ -364,7 +364,7 @@ const titleMap: Record<string, string> = {
   '/admin/tickets': 'Gestão de tickets',
   '/admin/quadro': 'Quadro de tickets',
   '/admin/caixa-entrada': 'Caixa de entrada do helpdesk',
-  '/admin/sem-acesso': 'Pedidos sem acesso ao mail institucional',
+  '/admin/sem-acesso': 'Pedidos sem acesso (mail institucional e Inovar)',
   '/admin/manutencao': 'Manutenção planeada',
   '/admin/users': 'Utilizadores e permissões',
   '/admin/stats': 'Estatísticas',
@@ -410,7 +410,7 @@ async function refreshCounts() {
       const d2 = await getTickets({ page: 1, size: 1, admin: true, status: 'open' })
       adminOpenCount.value = d2.total
     }
-    if (auth.can('access_requests.manage')) accessWaiting.value = await accessRequestsWaiting()
+    if (auth.can('access_requests.manage')) accessWaiting.value = (await getAccessSummary()).waiting
   } catch { /* ignore */ }
 }
 
