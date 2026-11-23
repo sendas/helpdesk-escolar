@@ -5,7 +5,7 @@
 # Atualizar: sh /opt/helpdesk/atualizar.sh
 #
 # Diferenças para o docker-compose.unraid.yml:
-#   - as portas ficam só em 127.0.0.1: a única entrada é o Caddy (HTTPS), que encaminha helpdesk.techpro.pt para 8085;
+#   - as portas ficam só em 127.0.0.1: a única entrada é o Caddy (HTTPS), que encaminha ajuda.queiroz.pt para 8085;
 #   - os dados ficam em ./data (na pasta do projeto);
 #   - não há disco externo para a segunda cópia (/backup-secondary): as cópias saem do VPS de outra forma
 #     (Configurações, Cópias de segurança: OneDrive; e a cópia para o NAS do guia do site, Parte 11.2).

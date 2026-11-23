@@ -15,7 +15,8 @@ Sem este push, o servidor de produção nunca recebe o código novo.
 
 ## Servidor de Produção
 
-A passar do NAS (Unraid) para um VPS Ubuntu (PTisp): passo a passo em `docs/GUIA-VPS.md`.
+A passar do NAS (Unraid) para um VPS Ubuntu (PTisp), com o endereço novo `https://ajuda.queiroz.pt`
+(o antigo `helpdesk.techpro.pt` passa a reencaminhar): passo a passo em `docs/GUIA-VPS.md`.
 No VPS: pasta `/opt/helpdesk`, ficheiro `docker-compose.vps.yml`, portas só em 127.0.0.1 (Caddy → 8085).
 Atualizar, em qualquer dos dois: `sh <pasta>/atualizar.sh` (escolhe o ficheiro do Docker sozinho).
 

@@ -12,9 +12,12 @@ e o site a funcionar. Aqui fica o resto, só para o Helpdesk.
 | Ficheiro do Docker | `docker-compose.unraid.yml` | `docker-compose.vps.yml` |
 | Entrada | túnel do Cloudflare | Caddy (HTTPS) → `127.0.0.1:8085` |
 | Atualizar | `sh /mnt/cache/appdata/helpdesk/atualizar.sh` | `sh /opt/helpdesk/atualizar.sh` |
+| Endereço | `https://helpdesk.techpro.pt` | **`https://ajuda.queiroz.pt`** (o antigo passa a reencaminhar para o novo) |
 
-O endereço continua a ser **`https://helpdesk.techpro.pt`**: não é preciso mexer no Microsoft Entra ID (o endereço de retorno
-do login é o mesmo) nem avisar as pessoas de um endereço novo.
+**Endereço novo: `ajuda.queiroz.pt`.** Vantagem: como é um nome que hoje não existe, pode pô-lo a apontar para o VPS logo no
+ensaio e testar tudo — incluindo a entrada com a conta Microsoft — sem tocar no Helpdesk do NAS, que continua em
+`helpdesk.techpro.pt`. No dia da mudança, `helpdesk.techpro.pt` passa a reencaminhar para `ajuda.queiroz.pt`: os links dos
+emails antigos e os atalhos no telemóvel continuam a funcionar.
 
 ---
 
@@ -26,6 +29,12 @@ do login é o mesmo) nem avisar as pessoas de um endereço novo.
    ```
    Tem de dizer `succeeded` ou `open`. Se não responder, peça à PTisp (pedido de suporte) a abertura das portas **587 e 465 de saída**.
 2. A leitura das respostas por email e a Caixa de entrada usam o Microsoft Graph (HTTPS, porta 443): não precisam de nada.
+3. **Microsoft Entra ID — acrescentar o endereço de retorno novo** (sem apagar o antigo, que o NAS ainda usa):
+   entra.microsoft.com → **Registos de aplicações** → a aplicação do Helpdesk → **Autenticação** → em *Web*,
+   **Adicionar URI**: `https://ajuda.queiroz.pt/api/v1/auth/azure-callback` → **Guardar**.
+4. **DNS de `queiroz.pt`** (no painel onde o domínio está registado, o mesmo da Parte 9.3 do guia do site): criar um
+   registo **A**, nome **`ajuda`**, valor **IP do VPS**. **Não altere nem apague** os registos MX, TXT ou CNAME: são do email
+   da escola. Pode fazê-lo já: `ajuda.queiroz.pt` ainda não é usado por nada.
 
 ## 2. Código (no VPS)
 
@@ -59,8 +68,15 @@ MAIL_REPLY_ENABLED=false
 MAIL_SUPPRESS_SEND=true
 ```
 
-Confirme que `FRONTEND_URL=https://helpdesk.techpro.pt` e que `LDAP_ENABLED=false` (o servidor LDAP da escola é interno e
-o VPS não o alcança; a entrada é pela conta Microsoft).
+E mude o endereço (estas duas ficam assim para sempre):
+
+```
+FRONTEND_URL=https://ajuda.queiroz.pt
+AZURE_REDIRECT_URI=https://ajuda.queiroz.pt/api/v1/auth/azure-callback
+```
+
+Confirme também que `LDAP_ENABLED=false` (o servidor LDAP da escola é interno e o VPS não o alcança; a entrada é pela
+conta Microsoft).
 
 ## 4. Dados — ensaio (NAS → VPS)
 
@@ -92,7 +108,7 @@ curl -s http://127.0.0.1:8089/health                        # deve dizer {"statu
 Acrescente o Helpdesk ao Caddy (`sudo nano /etc/caddy/Caddyfile`), **sem apagar** o bloco do site:
 
 ```
-helpdesk.techpro.pt {
+ajuda.queiroz.pt {
     encode gzip zstd
     request_body {
         max_size 25MB
@@ -105,13 +121,9 @@ helpdesk.techpro.pt {
 sudo caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile && sudo systemctl reload caddy
 ```
 
-Teste a partir do seu computador, sem mexer no DNS (o `-k` aceita o certificado provisório):
-
-```bash
-curl -k --resolve helpdesk.techpro.pt:443:IP_DO_VPS https://helpdesk.techpro.pt/
-```
-
-Deve aparecer o HTML da página de entrada. O login completo só se testa depois do DNS (passo 6).
+Com o registo `ajuda` já criado (passo 1.4), em poucos minutos o Caddy obtém o certificado. Abra
+**`https://ajuda.queiroz.pt`** e teste a sério: entrar com a conta Microsoft, ver os tickets (são os do NAS na hora da
+cópia), abrir um ticket de teste. Os emails não saem (`MAIL_SUPPRESS_SEND=true`), de propósito.
 
 Terminado o ensaio, **pare o Helpdesk do VPS** até ao dia da mudança (`docker compose -f docker-compose.vps.yml down`):
 com os dados copiados, os lembretes e as tarefas automáticas também correm lá, e podiam mandar notificações no telemóvel
@@ -141,12 +153,23 @@ ambos leriam a mesma caixa de correio e enviariam os mesmos avisos.
    nano /opt/helpdesk/app.env        # MAIL_REPLY_ENABLED=true  e  MAIL_SUPPRESS_SEND=false
    cd /opt/helpdesk && docker compose -f docker-compose.vps.yml up -d
    ```
-4. **Cloudflare (DNS de `techpro.pt`):**
+4. **O endereço antigo passa a reencaminhar para o novo.** No VPS, acrescente ao Caddy (`sudo nano /etc/caddy/Caddyfile`):
+   ```
+   helpdesk.techpro.pt {
+       redir https://ajuda.queiroz.pt{uri} permanent
+   }
+   ```
+   `sudo caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile && sudo systemctl reload caddy`
+
+   E no **Cloudflare (DNS de `techpro.pt`)**:
    - em **Zero Trust → Networks → Tunnels**, no túnel do NAS, apague a rota pública de `helpdesk.techpro.pt`;
    - em **DNS → Records**, crie (ou altere) o registo **A** `helpdesk` com o **IP do VPS** e a **nuvem cinzenta** (DNS only).
-   Em poucos minutos o Caddy obtém o certificado sozinho.
-5. **Confirmar:** abra `https://helpdesk.techpro.pt`, entre com a conta Microsoft, abra um ticket, responda a um ticket por
-   email e veja a resposta aparecer (até 2 minutos), e veja a versão no rodapé.
+5. **Confirmar:** abra `https://ajuda.queiroz.pt`, entre com a conta Microsoft, abra um ticket, responda a um ticket por
+   email e veja a resposta aparecer (até 2 minutos), e veja a versão no rodapé. Abra também `https://helpdesk.techpro.pt`:
+   deve ir parar a `ajuda.queiroz.pt`.
+6. **Avisar as pessoas** (uma linha basta): o Helpdesk passa a ser `https://ajuda.queiroz.pt`; o endereço antigo continua a
+   funcionar; **é preciso voltar a entrar uma vez**, e quem tinha as **notificações no telemóvel/browser** ligadas tem de as
+   voltar a ligar (o browser associa-as ao endereço). No telemóvel, quem tinha o atalho no ecrã principal pode recriá-lo.
 
 ## 7. Depois
 
@@ -158,5 +181,6 @@ ambos leriam a mesma caixa de correio e enviariam os mesmos avisos.
 
 **Voltar atrás** (se algo correr mal no VPS): no VPS `docker compose -f docker-compose.vps.yml down`; no NAS
 `docker update --restart=unless-stopped helpdesk-backend-1 helpdesk-frontend-1 && docker start helpdesk-backend-1 helpdesk-frontend-1`;
-no Cloudflare volte a pôr a rota do túnel em `helpdesk.techpro.pt` e apague o registo A. O NAS tem os dados como estavam na
-hora da paragem (o que foi feito no VPS entretanto fica só no VPS).
+no Cloudflare volte a pôr a rota do túnel em `helpdesk.techpro.pt` e apague o registo A `helpdesk`. O NAS tem os dados como
+estavam na hora da paragem (o que foi feito no VPS entretanto fica só no VPS). `ajuda.queiroz.pt` pode ficar apontado para o
+VPS (com o Helpdesk de lá parado) até tentar outra vez.
