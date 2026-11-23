@@ -243,6 +243,14 @@ async def no_access_contact(data: NoAccessContactRequest, request: Request, db: 
         "student_number": data.student_number.strip().lower(), "year": data.year.strip(), "class_name": data.class_name.strip().upper(),
         "school": data.school.strip(), "recruitment_group": data.recruitment_group.strip(), "message": data.message.strip(),
     }
+    existing = await access_service.same_person_ticket(db, kind, fields)
+    if existing:
+        # Same person, same problem, ticket still open: one ticket, not two
+        ticket = await access_service.add_repeat(db, existing, fields)
+        from app.services import notifications, ticket_service
+        ticket = await ticket_service.get_ticket(db, ticket.id)
+        await notifications.notify_reply(ticket, ticket.creator, f"Voltou a enviar o pedido pelo formulário:\n\n{fields['message']}")
+        return {"sent": True}
     ticket = await access_service.create_ticket(db, fields, kind)
     if contact_email:
         # Confirmation to the person (no link: they cannot log in); replying to it adds to the ticket

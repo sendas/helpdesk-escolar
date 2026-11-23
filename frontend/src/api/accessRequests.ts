@@ -9,7 +9,14 @@ export async function getAccessSummary() {
   return data
 }
 // The requests that arrived before this section existed, read back from the alert emails
+export interface ImportResult { added: number; joined: number; answered_closed: number; answered_skipped: number; merged: number; mailboxes: string[] }
+// Also tidies up: requests already answered by email are closed or left out, repeats of one person are joined
 export async function importPreviousAccessRequests(days = 120) {
-  const { data } = await api.post<{ added: number; mailboxes: string[] }>('/api/v1/access-requests/import-previous', { days })
+  const { data } = await api.post<ImportResult>('/api/v1/access-requests/import-previous', { days })
+  return data
+}
+// Join the repeated requests of the same person (no mailbox reading)
+export async function tidyAccessRequests() {
+  const { data } = await api.post<{ merged: number }>('/api/v1/access-requests/tidy')
   return data
 }

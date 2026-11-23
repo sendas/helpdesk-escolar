@@ -159,3 +159,105 @@ async def convert_old_requests(db: AsyncSession) -> int:
     if rows:
         logger.info("Pedidos sem acesso convertidos em tickets: %s", len(rows))
     return len(rows)
+
+
+# ── One request per person ──────────────────────────────────────────────────────────────────────────────────────
+# Someone often sends the form several times, or the same request reached the helpdesk twice (form + alert email):
+# a new request from the same person, about the same thing, while their ticket is open (or was opened in the last
+# days) is added to that ticket instead of opening another one.
+REPEAT_DAYS = 14
+OPEN_STATES = [TicketStatus.OPEN, TicketStatus.ASSIGNED, TicketStatus.IN_PROGRESS, TicketStatus.WAITING_USER]
+
+
+def person_key(contact: dict) -> str:
+    """Email, else student number, else name: who the request is from."""
+    email = (contact.get("email") or "").strip().lower()
+    if email:
+        return f"e:{email}"
+    number = (contact.get("student_number") or "").strip().lower()
+    if number:
+        return f"n:{number}"
+    return f"m:{' '.join(_fold(contact.get('name') or '').split())}"
+
+
+def contact_of(ticket: Ticket) -> dict:
+    try:
+        return json.loads(ticket.external_contact or "{}") or {}
+    except (TypeError, ValueError):
+        return {}
+
+
+async def same_person_ticket(db: AsyncSession, kind: str, contact: dict, when: datetime | None = None) -> Ticket | None:
+    """The ticket this request repeats: same person, same kind, open — or opened up to REPEAT_DAYS before it."""
+    from datetime import timedelta
+    cats = await ensure_categories(db)
+    key = person_key(contact)
+    when = when or datetime.utcnow()
+    rows = (await db.execute(
+        select(Ticket).where(Ticket.category_id == cats[kind].id, Ticket.external_contact.is_not(None)).order_by(Ticket.created_at)
+    )).scalars().all()
+    for t in rows:
+        if person_key(contact_of(t)) != key:
+            continue
+        if t.status in OPEN_STATES or abs((when - t.created_at).days) <= REPEAT_DAYS:
+            return t
+    return None
+
+
+async def add_repeat(db: AsyncSession, ticket: Ticket, fields: dict, when: datetime | None = None) -> Ticket:
+    """A repeated request: its message is added to the ticket the person already has (and the ticket reopens)."""
+    from app.models.ticket import Comment, TicketEvent
+    when = when or datetime.utcnow()
+    db.add(Comment(ticket_id=ticket.id, author_id=ticket.creator_id, created_at=when,
+                   body=f"Voltou a enviar o pedido pelo formulário:\n\n{(fields.get('message') or '').strip()}"))
+    db.add(TicketEvent(ticket_id=ticket.id, actor_id=None, event_type="repeat", created_at=when,
+                       message="Pedido repetido pela mesma pessoa: juntado a este ticket"))
+    if ticket.status in (TicketStatus.RESOLVED, TicketStatus.CLOSED) and (datetime.utcnow() - when).days <= REPEAT_DAYS:
+        ticket.status = TicketStatus.OPEN
+    if when > ticket.updated_at:
+        ticket.updated_at = when
+    # Fill in what the earlier request did not say (e.g. a phone number)
+    contact = contact_of(ticket)
+    changed = False
+    for k in ("phone", "email", "student_number", "year", "class_name", "school", "recruitment_group"):
+        if fields.get(k) and not contact.get(k):
+            contact[k] = fields[k]
+            changed = True
+    if changed:
+        ticket.external_contact = json.dumps(contact, ensure_ascii=False)
+    await db.commit()
+    return ticket
+
+
+async def merge_repeated(db: AsyncSession) -> int:
+    """Tidy up what was created before this check existed: per person and kind, open tickets opened within
+    REPEAT_DAYS of the first are closed into it (only those nobody has worked on: no replies yet)."""
+    from app.models.ticket import Comment, TicketEvent
+    from sqlalchemy.orm import selectinload
+    cats = await ensure_categories(db)
+    merged = 0
+    for kind, cat in cats.items():
+        rows = (await db.execute(
+            select(Ticket).where(Ticket.category_id == cat.id, Ticket.external_contact.is_not(None))
+            .options(selectinload(Ticket.comments)).order_by(Ticket.created_at)
+        )).scalars().all()
+        first: dict[str, Ticket] = {}
+        for t in rows:
+            key = person_key(contact_of(t))
+            keep = first.get(key)
+            if keep is None or (t.created_at - keep.created_at).days > REPEAT_DAYS:
+                first[key] = t
+                continue
+            # Nobody has worked on it yet (an assignment by a routing rule does not count)
+            untouched = not [c for c in t.comments if c.deleted_at is None]
+            if t.status not in OPEN_STATES or not untouched:
+                continue
+            db.add(Comment(ticket_id=keep.id, author_id=keep.creator_id, created_at=t.created_at,
+                           body=f"Voltou a enviar o pedido pelo formulário:\n\n{t.description.split(chr(10) + chr(10) + '— Dados')[0].strip()}"))
+            db.add(Comment(ticket_id=t.id, author_id=keep.creator_id, is_internal=True,
+                           body=f"Pedido repetido: juntado ao T-{keep.id}, onde continua a ser tratado."))
+            db.add(TicketEvent(ticket_id=t.id, actor_id=None, event_type="status_changed", message=f"Fechado: pedido repetido do T-{keep.id}"))
+            t.status = TicketStatus.CLOSED
+            merged += 1
+    await db.commit()
+    return merged

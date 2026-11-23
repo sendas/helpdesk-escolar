@@ -1,10 +1,22 @@
-export const APP_VERSION = '2.19.0'
-export const APP_VERSION_DATE = '2026-11-22'
-export const APP_VERSION_TIME = '21:40'
+export const APP_VERSION = '2.19.1'
+export const APP_VERSION_DATE = '2026-11-23'
+export const APP_VERSION_TIME = '07:56'
 
 export const APP_CREDIT = 'Um projeto desenvolvido por Pedro Sendas Pereira, professor de informática do Agrupamento de Escolas Eça de Queirós.'
 
 export const RELEASE_NOTES = [
+  {
+    version: '2.19.1',
+    date: '2026-11-23',
+    time: '07:56',
+    title: 'Pedidos sem acesso: seleção, repetidos e já respondidos',
+    changes: [
+      'Em Pedidos sem acesso é possível selecionar um, vários ou todos os pedidos e mudar o estado de uma vez.',
+      'Um pedido repetido da mesma pessoa (mesmo email ou n.º de aluno), com o ticket dela aberto ou aberto há menos de 14 dias, já não cria outro ticket: a mensagem é juntada ao ticket que existe. O botão "Juntar repetidos" arruma os que já estavam duplicados.',
+      '"Importar e rever emails de aviso" deixa de fora os pedidos que já foram respondidos por email no Outlook e fecha os que foram importados mas já tinham resposta, com uma nota a explicar.',
+      'Corrigido: a alteração de estado em massa (também na Gestão de tickets) dava erro; e o filtro de vários estados na lista da administração não era aplicado.',
+    ],
+  },
   {
     version: '2.19.0',
     date: '2026-11-22',

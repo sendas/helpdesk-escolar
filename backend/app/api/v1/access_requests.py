@@ -79,8 +79,64 @@ class ImportIn(BaseModel):
     days: int = Field(90, ge=1, le=365)
 
 
+# Outlook marks an email it was answered from: PidTagLastVerbExecuted 102 reply, 103 reply all, 104 forward
+_LAST_VERB = "Integer 0x1081"
+
+
+def _graph_time(value: str | None) -> datetime | None:
+    if not value:
+        return None
+    try:
+        return datetime.fromisoformat(value.replace("Z", "+00:00")).replace(tzinfo=None)
+    except ValueError:
+        return None
+
+
+async def _answered_by_email(client, box: str, headers: dict, raw: dict, email: str, after: datetime | None) -> datetime | None:
+    """When the request was already answered outside the helpdesk: the alert email was replied to or forwarded in
+    Outlook, or an email went to the person from this mailbox after it arrived. None if not answered."""
+    for prop in raw.get("singleValueExtendedProperties") or []:
+        if prop.get("id", "").lower().endswith("0x1081") and str(prop.get("value")) in {"102", "103", "104"}:
+            return _graph_time(raw.get("lastModifiedDateTime")) or after or datetime.utcnow()
+    if not email:
+        return None
+    try:
+        resp = await client.get(f"https://graph.microsoft.com/v1.0/users/{box}/mailFolders/sentitems/messages",
+                                params={"$search": f'"to:{email}"', "$top": "25", "$select": "sentDateTime,toRecipients"}, headers=headers)
+    except Exception:
+        return None
+    if resp.status_code != 200:
+        return None
+    for m in resp.json().get("value") or []:
+        sent = _graph_time(m.get("sentDateTime"))
+        to = {((r.get("emailAddress") or {}).get("address") or "").lower() for r in m.get("toRecipients") or []}
+        if sent and (after is None or sent >= after) and email.lower() in to:
+            return sent
+    return None
+
+
+async def _close_answered(db: AsyncSession, ticket: Ticket, when: datetime) -> bool:
+    """A request answered by email before it was imported: closed, with a note saying so (only if nobody has
+    worked on it in the helpdesk since)."""
+    from app.models.ticket import Comment, TicketEvent
+    from sqlalchemy.orm import selectinload
+    t = (await db.execute(select(Ticket).where(Ticket.id == ticket.id).options(selectinload(Ticket.comments)))).scalar_one()
+    staff_replies = [c for c in t.comments if c.deleted_at is None and c.author_id != t.creator_id]
+    if t.status not in OPEN_STATES or staff_replies:
+        return False
+    local = when.replace(tzinfo=None)
+    db.add(Comment(ticket_id=t.id, author_id=t.creator_id, is_internal=True,
+                   body=f"Este pedido já tinha sido respondido por email ({local:%d/%m/%Y}), antes de ser importado para o helpdesk."))
+    db.add(TicketEvent(ticket_id=t.id, actor_id=None, event_type="status_changed", message="Fechado: já respondido por email antes da importação"))
+    t.status = TicketStatus.CLOSED
+    await db.commit()
+    return True
+
+
 @router.post("/import-previous")
 async def import_previous(data: ImportIn, db: AsyncSession = Depends(get_db), _: User = Depends(require_perm(PERM))):
+    """Requests that arrived as alert emails before the section existed → tickets. Re-running it also tidies up:
+    requests already answered by email are closed, and repeated requests from the same person are joined."""
     import asyncio
     import httpx
     from app.api.v1.settings import _read_settings
@@ -94,14 +150,22 @@ async def import_previous(data: ImportIn, db: AsyncSession = Depends(get_db), _:
     if not token:
         raise HTTPException(status_code=status.HTTP_502_BAD_GATEWAY, detail="Não foi possível ligar ao Microsoft 365.")
     since = datetime.utcnow() - timedelta(days=data.days)
-    known = set((await db.execute(select(ProcessedEmail.message_id))).scalars())
-    added, read_ok, errors = 0, 0, []
+    imported = dict((await db.execute(select(ProcessedEmail.message_id, ProcessedEmail.ticket_id))).all())
+    counts = {"added": 0, "joined": 0, "answered_closed": 0, "answered_skipped": 0, "merged": 0}
+    read_ok, errors = 0, []
+    seen: set[str] = set()   # the same alert can be in several of the mailboxes
+    headers = {"Authorization": f"Bearer {token}", "Prefer": 'outlook.body-content-type="html"'}
     async with httpx.AsyncClient(timeout=30) as client:
         for box in mailboxes:
             url = f"https://graph.microsoft.com/v1.0/users/{box}/messages"
-            params = {"$search": f'"subject:{_ALERT_SUBJECT}"', "$top": "100", "$select": "subject,body,receivedDateTime,internetMessageId"}
+            params = {"$search": f'"subject:{_ALERT_SUBJECT}"', "$top": "100",
+                      "$select": "subject,body,receivedDateTime,internetMessageId,lastModifiedDateTime",
+                      "$expand": f"singleValueExtendedProperties($filter=id eq '{_LAST_VERB}')"}
             try:
-                resp = await client.get(url, params=params, headers={"Authorization": f"Bearer {token}", "Prefer": 'outlook.body-content-type="html"'})
+                resp = await client.get(url, params=params, headers=headers)
+                if resp.status_code == 400:   # some tenants refuse $expand with $search: without the Outlook mark
+                    params.pop("$expand")
+                    resp = await client.get(url, params=params, headers=headers)
             except Exception:
                 errors.append(box)
                 continue
@@ -109,22 +173,46 @@ async def import_previous(data: ImportIn, db: AsyncSession = Depends(get_db), _:
                 errors.append(box)
                 continue
             read_ok += 1
-            for raw in resp.json().get("value") or []:
+            # Oldest first: the first request of a person opens the ticket, the later ones join it
+            raws = sorted(resp.json().get("value") or [], key=lambda r: r.get("receivedDateTime") or "")
+            for raw in raws:
                 mid = (raw.get("internetMessageId") or "").strip()
-                received = datetime.fromisoformat((raw.get("receivedDateTime") or "").replace("Z", "+00:00")).replace(tzinfo=None) if raw.get("receivedDateTime") else None
                 subject = raw.get("subject") or ""
+                received = _graph_time(raw.get("receivedDateTime"))
                 # Alerts sent since v2.19 already belong to a ticket ("[Ticket #N]")
-                if not mid or mid in known or (received and received < since) or _ALERT_SUBJECT not in subject or "[Ticket #" in subject:
+                if not mid or mid in seen or (received and received < since) or _ALERT_SUBJECT not in subject or "[Ticket #" in subject:
                     continue
+                seen.add(mid)
                 fields = parse_alert_email(((raw.get("body") or {}).get("content")) or "")
                 if not fields:
                     continue
-                ticket = await access_service.create_ticket(db, fields, "mail", created_at=received)
+                answered = await _answered_by_email(client, box, headers, raw, fields.get("email", ""), received)
+                if mid in imported:
+                    # Imported before: close it if it had in fact been answered by email
+                    t = await db.get(Ticket, imported[mid])
+                    if t and answered and await _close_answered(db, t, answered):
+                        counts["answered_closed"] += 1
+                    continue
+                if answered:
+                    counts["answered_skipped"] += 1
+                    continue
+                existing = await access_service.same_person_ticket(db, "mail", fields, received)
+                if existing:
+                    ticket = await access_service.add_repeat(db, existing, fields, received)
+                    counts["joined"] += 1
+                else:
+                    ticket = await access_service.create_ticket(db, fields, "mail", created_at=received)
+                    counts["added"] += 1
                 db.add(ProcessedEmail(message_id=mid, ticket_id=ticket.id, sender_email=fields.get("email") or ""))
                 await db.commit()
-                known.add(mid)
-                added += 1
+                imported[mid] = ticket.id
     if not read_ok:
         raise HTTPException(status_code=status.HTTP_502_BAD_GATEWAY, detail=f"Não foi possível ler a caixa de email ({', '.join(errors) or 'sem caixa configurada'}).")
-    await db.commit()
-    return {"added": added, "mailboxes": mailboxes}
+    counts["merged"] = await access_service.merge_repeated(db)
+    return {**counts, "mailboxes": mailboxes}
+
+
+@router.post("/tidy")
+async def tidy(db: AsyncSession = Depends(get_db), _: User = Depends(require_perm(PERM))):
+    """Join the repeated requests of the same person (without reading any mailbox)."""
+    return {"merged": await access_service.merge_repeated(db)}

@@ -468,26 +468,43 @@ async def test_earlier_access_requests_are_imported_from_the_alert_emails(client
     from app.config import settings
     from app.services import email_ingest, email_service
     from app.api.v1 import access_requests
-    html = email_service.jinja_env.get_template("no_access_contact.html").render(
+
+    def alert(name, email, msg):
+        return email_service.jinja_env.get_template("no_access_contact.html").render(
+            profile="Docente", is_student=False, name=name, email=email, phone="", school="Escola Eça de Queirós", message=msg)
+
+    parsed = access_requests.parse_alert_email(alert("Bea Lopes", "bea@gmail.com", "Não entro no mail."))
+    assert parsed["name"] == "Bea Lopes" and parsed["email"] == "bea@gmail.com" and parsed["message"] == "Não entro no mail."
+    rs = access_requests.parse_alert_email(email_service.jinja_env.get_template("no_access_contact.html").render(
         profile="Aluno", is_student=True, name="Rayannah Sibindy Ibrahimo", student_number="a32399", year="11.º", class_name="E2",
-        email="ibrahimorayannah@gmail.com", phone="912662260", school="Secundária Eça de Queirós",
-        message="Boa tarde, não consigo aceder ao e-mail institucional nem ao Teams. Podem ajudar?")
-    parsed = access_requests.parse_alert_email(html)
-    assert parsed == {"profile": "aluno", "name": "Rayannah Sibindy Ibrahimo", "email": "ibrahimorayannah@gmail.com", "phone": "912662260",
-                      "student_number": "a32399", "year": "11.º", "class_name": "E2", "school": "Secundária Eça de Queirós",
-                      "recruitment_group": "", "message": "Boa tarde, não consigo aceder ao e-mail institucional nem ao Teams. Podem ajudar?"}
+        email="ibrahimorayannah@gmail.com", phone="912662260", school="Secundária Eça de Queirós", message="Podem ajudar?"))
+    assert (rs["student_number"], rs["year"], rs["class_name"], rs["phone"]) == ("a32399", "11.º", "E2", "912662260")
+
+    def msg(mid, when, name, email, text, replied=False):
+        m = {"subject": f"[Helpdesk] Sem acesso ao mail institucional — {name}", "body": {"content": alert(name, email, text)},
+             "receivedDateTime": when, "internetMessageId": mid, "lastModifiedDateTime": when}
+        if replied:
+            m["singleValueExtendedProperties"] = [{"id": "Integer 0x1081", "value": "102"}]
+        return m
+
+    inbox = [
+        msg("<a1@x>", "2026-11-10T09:00:00Z", "Bea Lopes", "bea@gmail.com", "Não entro no mail."),
+        msg("<a2@x>", "2026-11-10T09:05:00Z", "Bea Lopes", "bea@gmail.com", "Continuo sem conseguir!"),          # repeated
+        msg("<a3@x>", "2026-11-11T10:00:00Z", "Carla Dias", "carla@gmail.com", "Esqueci a palavra-passe.", replied=True),  # answered in Outlook
+        msg("<a4@x>", "2026-11-12T10:00:00Z", "Duarte Reis", "duarte@gmail.com", "Conta bloqueada."),
+    ]
+    sent_items = []   # emails sent from the mailbox (none yet)
 
     class Resp:
-        status_code = 200
-        def json(self):
-            return {"value": [{"subject": "[Helpdesk] Sem acesso ao mail institucional — Rayannah Sibindy Ibrahimo (aluno a32399, 11.º E2)",
-                               "body": {"content": html}, "receivedDateTime": "2026-11-17T15:31:00Z", "internetMessageId": "<alert-1@queiroz.pt>"}]}
+        def __init__(self, value): self.status_code, self._v = 200, value
+        def json(self): return {"value": self._v}
 
     class FakeClient:
         def __init__(self, *a, **k): pass
         async def __aenter__(self): return self
         async def __aexit__(self, *a): return False
-        async def get(self, *a, **k): return Resp()
+        async def get(self, url, params=None, headers=None):
+            return Resp(sent_items if "sentitems" in url else inbox)
 
     monkeypatch.setattr(settings, "mail_reply_provider", "graph")
     monkeypatch.setattr(settings, "azure_client_id", "c")
@@ -495,13 +512,44 @@ async def test_earlier_access_requests_are_imported_from_the_alert_emails(client
     monkeypatch.setattr(email_ingest, "_get_graph_token", lambda: "token")
     import httpx
     monkeypatch.setattr(httpx, "AsyncClient", FakeClient)
-    r = await client.post(f"{api}/access-requests/import-previous", headers=people["tec"]["h"], json={"days": 365})
-    assert r.status_code == 200 and r.json()["added"] == 1
-    r = await client.post(f"{api}/access-requests/import-previous", headers=people["tec"]["h"], json={"days": 365})
-    assert r.json()["added"] == 0   # only once
-    lst = (await client.get(f"{api}/admin/tickets", params={"search": "Rayannah", "size": 50}, headers=people["tec"]["h"])).json()
-    imported = [t for t in lst["items"] if t["created_at"].startswith("2026-11-17")]
-    assert len(imported) == 1 and imported[0]["category"]["name"] == "Sem acesso ao mail institucional"
+    r = (await client.post(f"{api}/access-requests/import-previous", headers=people["tec"]["h"], json={"days": 365})).json()
+    assert (r["added"], r["joined"], r["answered_skipped"]) == (2, 1, 1)
+
+    async def ticket_of(name):
+        lst = (await client.get(f"{api}/admin/tickets", params={"search": name, "size": 50}, headers=people["tec"]["h"])).json()["items"]
+        return [t for t in lst if name in t["title"]]
+
+    bea = await ticket_of("Bea Lopes")
+    assert len(bea) == 1                                     # one ticket for both of her requests
+    comments = (await client.get(f"{api}/tickets/{bea[0]['id']}", headers=people["tec"]["h"])).json()["comments"]
+    assert "Continuo sem conseguir!" in comments[0]["body"]
+    assert await ticket_of("Carla Dias") == []                # already answered: not imported
+    # Later Duarte was answered from Outlook (an email to him in the sent items): running it again closes his ticket
+    sent_items.append({"sentDateTime": "2026-11-12T11:00:00Z", "toRecipients": [{"emailAddress": {"address": "duarte@gmail.com"}}]})
+    r = (await client.post(f"{api}/access-requests/import-previous", headers=people["tec"]["h"], json={"days": 365})).json()
+    assert (r["added"], r["answered_closed"]) == (0, 1)
+    assert (await ticket_of("Duarte Reis"))[0]["status"] == "closed"
+    assert (await ticket_of("Bea Lopes"))[0]["status"] != "closed"
+
+
+async def test_repeated_form_requests_join_one_ticket(client, people, api, monkeypatch):
+    from app.config import settings
+    from app.database import AsyncSessionLocal
+    from app.services import access_service, rate_limit
+    monkeypatch.setattr(settings, "mail_server", "")
+    rate_limit._hits.clear()
+    form = {"kind": "inovar", "profile": "aluno", "name": "Eva Matos", "email": "", "student_number": "a50001", "year": "7.º",
+            "class_name": "A", "school": "Escola Eça de Queirós", "message": "Não entro no Inovar Alunos."}
+    for text in ("Não entro no Inovar Alunos.", "Ainda não consigo, por favor!"):
+        assert (await client.post(f"{api}/auth/no-access-contact", json={**form, "message": text})).status_code == 200
+    lst = (await client.get(f"{api}/admin/tickets", params={"search": "Eva Matos", "size": 50}, headers=people["tec"]["h"])).json()["items"]
+    assert len(lst) == 1
+    # Repeats made before this check existed are joined by "arrumar"
+    async with AsyncSessionLocal() as db:
+        dup = await access_service.create_ticket(db, {**form, "message": "Terceira vez."}, "inovar")
+    r = (await client.post(f"{api}/access-requests/tidy", headers=people["tec"]["h"])).json()
+    assert r["merged"] >= 1
+    assert (await client.get(f"{api}/tickets/{dup.id}", headers=people["tec"]["h"])).json()["status"] == "closed"
 
 
 async def test_requests_of_the_previous_version_become_tickets(client, people, api):
@@ -523,3 +571,19 @@ async def test_requests_of_the_previous_version_become_tickets(client, people, a
     t = (await client.get(f"{api}/tickets/{tid}", headers=people["tec"]["h"])).json()
     assert t["status"] == "waiting_user" and t["school"]["name"] == "Escola Vasco da Gama"
     assert [(c["body"], c["is_internal"]) for c in t["comments"]] == [("Reposta: abc123.", False), ("Confirmado com a secretaria.", True)]
+
+
+async def test_bulk_state_change(client, people, api):
+    ids = [await _new_ticket(client, people, api, f"Em massa {i}") for i in range(3)]
+    r = await client.patch(f"{api}/admin/tickets/bulk", headers=people["tec"]["h"], json={"ids": ids, "status": "closed"})
+    assert r.status_code == 200, r.text
+    for tid in ids:
+        assert (await client.get(f"{api}/tickets/{tid}", headers=people["tec"]["h"])).json()["status"] == "closed"
+
+
+async def test_admin_list_filters_several_states(client, people, api):
+    tid = await _new_ticket(client, people, api, "Filtro de estados")
+    await client.patch(f"{api}/admin/tickets/{tid}", headers=people["tec"]["h"], json={"status": "closed"})
+    open_ids = [t["id"] for t in (await client.get(f"{api}/admin/tickets", params={"status_in": ["open", "assigned"], "size": 100}, headers=people["tec"]["h"])).json()["items"]]
+    done_ids = [t["id"] for t in (await client.get(f"{api}/admin/tickets", params={"status_in": ["resolved", "closed"], "size": 100}, headers=people["tec"]["h"])).json()["items"]]
+    assert tid not in open_ids and tid in done_ids
