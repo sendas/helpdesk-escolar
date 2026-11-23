@@ -1,0 +1,50 @@
+# docker-compose.vps.yml — servidor de produção (VPS Ubuntu, ex.: PTisp), atrás do Caddy
+#
+# Pasta do projeto: /opt/helpdesk   (dados em /opt/helpdesk/data, fora dos contentores)
+# Arranque:  docker compose -f docker-compose.vps.yml up -d --build
+# Atualizar: sh /opt/helpdesk/atualizar.sh
+#
+# Diferenças para o docker-compose.unraid.yml:
+#   - as portas ficam só em 127.0.0.1: a única entrada é o Caddy (HTTPS), que encaminha helpdesk.techpro.pt para 8085;
+#   - os dados ficam em ./data (na pasta do projeto);
+#   - não há disco externo para a segunda cópia (/backup-secondary): as cópias saem do VPS de outra forma
+#     (Configurações, Cópias de segurança: OneDrive; e a cópia para o NAS do guia do site, Parte 11.2).
+
+services:
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    env_file: app.env
+    environment:
+      - TZ=Europe/Lisbon
+    logging:
+      driver: json-file
+      options: { max-size: "10m", max-file: "5" }
+    volumes:
+      - ./data:/app/data
+    ports:
+      - "127.0.0.1:8089:8089"
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8089/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      args:
+        VITE_LDAP_ENABLED: "false"
+    restart: unless-stopped
+    environment:
+      - TZ=Europe/Lisbon
+    logging:
+      driver: json-file
+      options: { max-size: "10m", max-file: "5" }
+    ports:
+      - "127.0.0.1:8085:80"
+    depends_on:
+      - backend

@@ -1,9 +1,17 @@
 #!/bin/sh
-# Atualiza o helpdesk no servidor (Unraid): cópia de segurança, código novo, rebuild e arranque.
-# Uso:  sh /mnt/cache/appdata/helpdesk/atualizar.sh
+# Atualiza o helpdesk no servidor: cópia de segurança, código novo, rebuild e arranque.
+# Funciona no NAS (Unraid) e no VPS: escolhe sozinho o ficheiro do Docker certo.
+#   NAS:  sh /mnt/cache/appdata/helpdesk/atualizar.sh
+#   VPS:  sh /opt/helpdesk/atualizar.sh
 set -e
-cd /mnt/cache/appdata/helpdesk
-COMPOSE="docker compose -f docker-compose.unraid.yml"
+cd "$(dirname "$0")"
+if [ -f docker-compose.vps.yml ] && [ ! -d /mnt/cache/appdata ]; then
+  FICHEIRO=docker-compose.vps.yml
+else
+  FICHEIRO=docker-compose.unraid.yml
+fi
+COMPOSE="docker compose -f $FICHEIRO"
+echo "== Servidor: $(pwd)  ($FICHEIRO)"
 
 echo "== 1/4 Cópia de segurança da base de dados"
 $COMPOSE exec -T backend python -m app.snapshot || echo "(aviso: não foi possível fazer a cópia — o backend estava parado?)"
