@@ -172,7 +172,7 @@ const doneCount = computed(() => tickets.value.filter(t => DONE.includes(t.statu
 
 const heroSubtitle = computed(() => {
   const active = openCount.value + progressCount.value
-  if (!tickets.value.length) return 'Bem-vindo ao Centro de Apoio Digital. Precisa de ajuda com alguma coisa?'
+  if (!tickets.value.length) return 'Bem-vindo ao Eça Ajuda. Precisa de ajuda com alguma coisa?'
   if (!active) return 'Não tem pedidos pendentes. Está tudo em ordem!'
   return `Tem ${active} pedido${active !== 1 ? 's' : ''} em acompanhamento. Precisa de ajuda com mais alguma coisa?`
 })

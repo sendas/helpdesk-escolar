@@ -62,6 +62,8 @@ class Settings(BaseSettings):
     mail_username: str = ""
     mail_password: str = ""
     mail_from: str = "tickets@escola.local"
+    # Name shown as the sender of every email (MAIL_FROM_NAME in app.env)
+    mail_from_name: str = "Eça Ajuda"
     mail_server: str = ""
     mail_port: int = 587
     mail_starttls: bool = True

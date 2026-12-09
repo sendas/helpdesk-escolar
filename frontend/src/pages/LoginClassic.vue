@@ -4,17 +4,16 @@
     <div class="hd-login-left">
       <!-- Logo -->
       <div style="display:flex;align-items:flex-start;gap:12px;margin-bottom:auto">
-        <img v-if="settings.logo_url" :src="settings.logo_url" alt="" style="width:64px;height:48px;object-fit:contain;border-radius:8px" />
-        <div v-else class="hd-sidebar-logo-icon" style="width:56px;height:48px;border-radius:10px"></div>
+        <img src="/marca/eca-ajuda-nome.svg" alt="Eça Ajuda" style="height:60px;width:auto;display:block" />
         <div>
           <div style="font-weight:600;font-size:14px;line-height:1.3">{{ settings.org_name }}</div>
-          <div style="font-size:12px;color:var(--c-muted);margin-top:2px">Sistema de Helpdesk</div>
+          <div style="font-size:12px;color:var(--c-muted);margin-top:2px">Centro de apoio digital</div>
         </div>
       </div>
 
       <!-- Main content -->
       <div style="margin:auto 0;padding:26px 0 18px">
-        <h1 style="font-size:30px;font-weight:500;line-height:1.1;margin-bottom:10px">Centro de Apoio Digital<br>do Agrupamento</h1>
+        <h1 style="font-size:30px;font-weight:700;line-height:1.1;margin-bottom:10px">Eça <span style="color:#c2570c">Ajuda</span></h1>
         <p style="color:var(--c-muted);font-size:13px;margin-bottom:18px;line-height:1.45">
           Entre com a sua conta institucional para<br>abrir e gerir pedidos de apoio.
         </p>

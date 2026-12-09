@@ -1,10 +1,22 @@
-export const APP_VERSION = '2.19.1'
-export const APP_VERSION_DATE = '2026-11-23'
-export const APP_VERSION_TIME = '07:56'
+export const APP_VERSION = '2.20.0'
+export const APP_VERSION_DATE = '2026-12-09'
+export const APP_VERSION_TIME = '21:36'
 
 export const APP_CREDIT = 'Um projeto desenvolvido por Pedro Sendas Pereira, professor de informática do Agrupamento de Escolas Eça de Queirós.'
 
 export const RELEASE_NOTES = [
+  {
+    version: '2.20.0',
+    date: '2026-12-09',
+    time: '21:36',
+    title: 'Nova marca: Eça Ajuda',
+    changes: [
+      'O helpdesk passa a chamar-se Eça Ajuda e junta-se à família Eça (Eça TIC, Eça Apps, Eça Joga e Aprende, Eça Avalia), com logótipo próprio: uma boia de salvação laranja com o ç.',
+      'Novo logótipo na entrada, na barra lateral, no topo do telemóvel, no separador do browser e no ícone da app instalada.',
+      'Os emails enviados passam a vir de "Eça Ajuda", com o novo nome no assunto ([Eça Ajuda]) e no rodapé.',
+      'O cartão para o site do agrupamento foi atualizado com a nova marca.',
+    ],
+  },
   {
     version: '2.19.1',
     date: '2026-11-23',

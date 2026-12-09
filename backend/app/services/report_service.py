@@ -107,7 +107,7 @@ async def send_report(db: AsyncSession, year: int, month: int, recipients: list[
     from app.services.email_service import send_html
     report = await build_report(db, year, month)
     html = render_html(report, _read_settings().get("org_name") or "Helpdesk")
-    await send_html(recipients, f"[Helpdesk] Relatório de {report['month_label']}", html)
+    await send_html(recipients, f"[Eça Ajuda] Relatório de {report['month_label']}", html)
     return report
 
 

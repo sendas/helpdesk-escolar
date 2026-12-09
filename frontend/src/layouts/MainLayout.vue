@@ -2,10 +2,9 @@
   <div class="app-shell">
     <header class="mobile-topbar">
       <div class="mobile-brand">
-        <img v-if="settings.logo_url" class="mobile-logo-img" :src="settings.logo_url" alt="" />
-        <div v-else class="mobile-logo-dot"></div>
+        <img class="mobile-logo-img" src="/marca/eca-ajuda-icone.svg" alt="" />
         <div>
-          <div class="mobile-title">{{ settings.org_name }}</div>
+          <div class="mobile-title">Eça Ajuda</div>
           <div class="mobile-subtitle">{{ pageTitle }}</div>
         </div>
       </div>
@@ -16,13 +15,10 @@
 
     <!-- Sidebar -->
     <aside class="hd-sidebar app-sidebar" :class="{ open: mobileMenuOpen }">
-      <router-link class="hd-sidebar-logo" to="/dashboard" @click="mobileMenuOpen = false">
-        <img v-if="settings.logo_url" class="hd-sidebar-logo-img" :src="settings.logo_url" alt="" />
-        <div v-else class="hd-sidebar-logo-icon"></div>
-        <div class="hd-sidebar-logo-text">
-          <div class="hd-sidebar-logo-name">{{ settings.org_name }}</div>
-          <div class="hd-sidebar-logo-sub">Helpdesk {{ roleLabel }}</div>
-        </div>
+      <!-- Marca Eça Ajuda (da família Eça TIC, Apps, Joga e Aprende, Avalia) -->
+      <router-link class="hd-sidebar-logo brand-eca" to="/dashboard" @click="mobileMenuOpen = false" :title="settings.org_name">
+        <img class="brand-eca-nome" src="/marca/eca-ajuda-nome.svg" alt="Eça Ajuda" />
+        <div class="hd-sidebar-logo-sub">{{ settings.org_name }}<template v-if="roleLabel"> · {{ roleLabel }}</template></div>
       </router-link>
 
       <nav class="hd-nav">
@@ -130,8 +126,7 @@
           <span class="material-icons">{{ mobileMenuOpen ? 'close' : 'menu' }}</span>
         </button>
         <div class="mobile-header-brand" @click="mobileMenuOpen = false">
-          <img v-if="settings.logo_url" class="mobile-header-logo" :src="settings.logo_url" alt="" />
-          <div v-else class="mobile-header-dot"></div>
+          <img class="mobile-header-logo" src="/marca/eca-ajuda-icone.svg" alt="Eça Ajuda" />
           <span class="mobile-header-name">{{ pageTitle }}</span>
         </div>
         <div class="hd-header-title">{{ pageTitle }}</div>
@@ -467,7 +462,8 @@ onMounted(async () => {
   try {
     settings.value = await getPublicSettings()
     applyDarkStyle(settings.value.dark_style)
-    applyFavicon(settings.value.favicon_url || settings.value.logo_url)
+    // The favicon is the Eça Ajuda mark (index.html); a favicon set in Definições still takes precedence
+    if (settings.value.favicon_url && settings.value.favicon_url !== settings.value.logo_url) applyFavicon(settings.value.favicon_url)
   } catch { /* ignore */ }
   refreshCounts()
   refreshChatBadges()
@@ -604,7 +600,13 @@ onBeforeUnmount(() => {
 }
 .mobile-logo-img {
   object-fit: contain;
+  border-radius: 0;
 }
+.brand-eca { text-decoration: none; flex-direction: column; align-items: flex-start; gap: 8px; padding: 16px 18px 14px; }
+.brand-eca-nome { height: 58px; width: auto; display: block; }
+.brand-eca .hd-sidebar-logo-sub { line-height: 1.35; text-decoration: none; }
+.brand-eca:hover .brand-eca-nome { transform: rotate(-2deg); }
+.brand-eca-nome { transition: transform .2s ease; }
 .mobile-logo-dot {
   background: var(--c-primary);
 }

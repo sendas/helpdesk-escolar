@@ -1,6 +1,15 @@
 <template>
   <div class="hd-page about-page">
     <div class="about-body">
+      <!-- A marca e a família Eça -->
+      <div class="hd-card about-card about-marca">
+        <img src="/marca/eca-ajuda-nome.svg" alt="Eça Ajuda" class="about-marca-img" />
+        <p class="about-text" style="margin:0">
+          O <strong>Eça Ajuda</strong> faz parte da família de serviços digitais do agrupamento, com o
+          <strong>Eça TIC</strong>, as <strong>Eça Apps</strong>, o <strong>Eça Joga e Aprende</strong> e o <strong>Eça Avalia</strong>:
+          o mesmo «ç» no centro, cada um com a sua cor. A boia laranja é a do apoio.
+        </p>
+      </div>
 
       <!-- Autoria -->
       <div class="hd-card about-card">
@@ -12,7 +21,7 @@
           </div>
         </div>
         <p class="about-text">
-          O Helpdesk Escolar foi concebido e é mantido por Pedro Sendas de Moura Pereira, professor de Informática
+          O Eça Ajuda foi concebido e é mantido por Pedro Sendas de Moura Pereira, professor de Informática
           do Agrupamento, desde maio de 2026. Nasceu da necessidade de reunir num só sistema todos os pedidos de apoio
           técnico — de docentes, não docentes, secretaria e direção — que antes se perdiam entre emails, mensagens e
           conversas de corredor, e de dar à equipa TIC uma forma clara de os acompanhar, priorizar e resolver.
@@ -110,7 +119,7 @@
           Direitos de autor e propriedade intelectual
         </div>
         <p class="about-text" style="margin-bottom:12px">
-          O <strong>Helpdesk Escolar</strong> é propriedade exclusiva de
+          O <strong>Eça Ajuda</strong> é propriedade exclusiva de
           <strong>Pedro Sendas de Moura Pereira</strong>, docente do Grupo 550 — Informática
           do Agrupamento de Escolas Eça de Queirós.
         </p>
@@ -127,7 +136,7 @@
 
       <!-- Rodapé -->
       <div class="about-footer">
-        Helpdesk Escolar · v{{ APP_VERSION }} · em desenvolvimento desde maio de 2026 · feito com ❤ para o agrupamento
+        Eça Ajuda · v{{ APP_VERSION }} · em desenvolvimento desde maio de 2026 · feito com ❤ para o agrupamento
       </div>
 
     </div>
@@ -300,4 +309,6 @@ const techs = [
   .about-stats { grid-template-columns: repeat(2, 1fr); }
   .about-tech-grid { grid-template-columns: 1fr; }
 }
+.about-marca { display: flex; align-items: center; gap: 22px; flex-wrap: wrap; }
+.about-marca-img { height: 96px; width: auto; flex-shrink: 0; }
 </style>

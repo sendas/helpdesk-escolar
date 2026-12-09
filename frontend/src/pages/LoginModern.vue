@@ -6,17 +6,17 @@
     <!-- Left: form -->
     <main class="lg-left">
       <div class="lg-brand">
-        <img v-if="settings.logo_url" :src="settings.logo_url" alt="" class="lg-logo" />
-        <div v-else class="lg-logo lg-logo-fallback"><span class="material-icons">support_agent</span></div>
+        <img src="/marca/eca-ajuda-nome.svg" alt="Eça Ajuda" class="lg-marca" />
         <div>
           <div class="lg-org">{{ settings.org_name }}</div>
-          <div class="lg-org-sub">Sistema de Helpdesk</div>
+          <div class="lg-org-sub">Centro de apoio digital</div>
         </div>
       </div>
 
       <div class="lg-form">
         <div class="lg-badge"><span class="material-icons">waving_hand</span> Bem-vindo</div>
-        <h1 class="lg-title">Centro de Apoio <span class="lg-title-accent">Digital</span> do Agrupamento</h1>
+        <h1 class="lg-title">Eça <span class="lg-title-accent">Ajuda</span></h1>
+        <p class="lg-lema">O centro de apoio digital do agrupamento: computadores, projetores, rede, contas e plataformas.</p>
         <p class="lg-sub">Entre com a sua conta institucional para abrir e acompanhar pedidos de apoio.</p>
 
         <div class="lg-info">
@@ -256,6 +256,8 @@ function closeContactForm() {
 
 .lg-brand { display: flex; align-items: center; gap: 12px; }
 .lg-logo { width: 56px; height: 46px; object-fit: contain; border-radius: 10px; }
+.lg-marca { height: 64px; width: auto; display: block; flex-shrink: 0; }
+.lg-lema { color: var(--c-text); font-size: 15px; font-weight: 600; line-height: 1.45; margin: 0 0 6px; }
 .lg-logo-fallback {
   display: grid; place-items: center;
   background: linear-gradient(135deg, var(--c-primary), var(--c-primary-strong));
@@ -291,12 +293,9 @@ function closeContactForm() {
   margin: 0 0 10px;
   color: var(--c-text);
 }
-.lg-title-accent {
-  background: linear-gradient(135deg, var(--c-primary), var(--c-primary-strong));
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-}
+/* the orange of the Eça Ajuda mark (darker shade for legible text) */
+.lg-title-accent { color: #c2570c; }
+.dark .lg-title-accent { color: #f6a04d; }
 .lg-sub { color: var(--c-muted); font-size: 14px; line-height: 1.5; margin: 0 0 18px; }
 
 .lg-info {

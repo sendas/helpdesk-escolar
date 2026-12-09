@@ -72,6 +72,7 @@ def _get_conf() -> ConnectionConfig:
         MAIL_USERNAME=settings.mail_username,
         MAIL_PASSWORD=settings.mail_password,
         MAIL_FROM=settings.mail_from,
+        MAIL_FROM_NAME=settings.mail_from_name or None,
         MAIL_PORT=settings.mail_port,
         MAIL_SERVER=settings.mail_server,
         MAIL_STARTTLS=settings.mail_starttls,
@@ -124,7 +125,7 @@ async def send_suggestion_notification(recipients: list[str], suggestion_data: d
         return
     try:
         message = MessageSchema(
-            subject=f"[Helpdesk] Nova sugestão de {suggestion_data.get('author_name', 'utilizador')}",
+            subject=f"[Eça Ajuda] Nova sugestão de {suggestion_data.get('author_name', 'utilizador')}",
             recipients=recipients,
             body=html_body,
             subtype=MessageType.html,
@@ -148,7 +149,7 @@ async def send_no_access_contact(to_email: str, contact_data: dict) -> None:
 
     try:
         message = MessageSchema(
-            subject=(f"[Ticket #{contact_data['request_id']}] " if contact_data.get("request_id") else "[Helpdesk] ")
+            subject=(f"[Ticket #{contact_data['request_id']}] " if contact_data.get("request_id") else "[Eça Ajuda] ")
                     + f"{contact_data.get('kind_label') or 'Sem acesso ao mail institucional'} — {contact_data.get('name', 'Desconhecido')}"
                     + (f" (aluno {contact_data.get('student_number')}, {contact_data.get('year')} {contact_data.get('class_name')})" if contact_data.get("is_student") else ""),
             recipients=[to_email],

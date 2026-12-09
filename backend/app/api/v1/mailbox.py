@@ -125,7 +125,7 @@ def _signed(text: str, user: User) -> str:
     import re
     # "Tiago Costa Docente-550 - Informática" → "Tiago Costa"
     name = re.split(r"\s+Docente[-\s]*\d", user.display_name or "", maxsplit=1)[0].split(" - ")[0].strip() or user.display_name
-    return f"{text.strip()}\n\n--\n{name}\nCentro de Apoio Digital · {org}"
+    return f"{text.strip()}\n\n--\n{name}\nEça Ajuda · {org}"
 
 
 class ReplyIn(MessageRef):
