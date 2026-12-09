@@ -34,3 +34,15 @@ node png.cjs SAIDA/eca-ajuda-icone.svg favicon-32.png 32                # precis
 ```
 
 O «ç» e a palavra «Eça» são copiados tal e qual dos logótipos do Eça TIC e do Eça Apps; «Ajuda» é gerada com a Fredoka 700.
+
+## Cores da app
+
+Desde a v2.21.0 a app usa as cores da marca (`frontend/src/css/app.scss` e `quasar.config`):
+laranja `#C2570C` como cor principal (`#F6A04D` no modo escuro), laranja da boia `#F28C28` como cor de destaque,
+azul-escuro `#1B1B3A` no texto e no painel inicial, fundo creme `#F8F5EF`.
+As cores dos estados e das prioridades dos tickets não mudaram.
+
+## Banner
+
+`frontend/public/marca/eca-ajuda-banner.png` (1600 × 600, como os da família) faz-se de `banner.html`
+(precisa de `lexend-latin.woff2` e `eca-ajuda.svg` na mesma pasta) com o Chromium, por exemplo com o Playwright.

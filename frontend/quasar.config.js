@@ -27,7 +27,7 @@ export default defineConfig((ctx) => {
     },
 
     framework: {
-      config: {},
+      config: { brand: { primary: '#C2570C', secondary: '#1B1B3A', accent: '#F28C28' } },
       plugins: ['Notify', 'Dialog', 'Loading'],
     },
 

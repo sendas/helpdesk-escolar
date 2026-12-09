@@ -246,7 +246,7 @@ onBeforeUnmount(() => offs.forEach((off) => off()))
 .sw-launcher {
   position: relative; display: inline-flex; align-items: center; gap: 8px; height: 48px; padding: 0 18px 0 14px;
   border: 0; border-radius: 999px; cursor: pointer; color: #fff; font-weight: 700; font-size: 14px;
-  background: linear-gradient(135deg, #2563EB, #0891B2); box-shadow: 0 10px 30px rgba(37, 99, 235, .35);
+  background: linear-gradient(135deg, #C2570C, #F28C28); box-shadow: 0 10px 30px rgba(194, 87, 12, .35);
 }
 .sw.open .sw-launcher { width: 48px; padding: 0; justify-content: center; }
 .sw-launcher .material-icons { font-size: 22px; }
@@ -257,7 +257,7 @@ onBeforeUnmount(() => offs.forEach((off) => off()))
   background: var(--c-surface); border: 1px solid var(--c-border); border-radius: 18px; overflow: hidden;
   box-shadow: 0 24px 60px rgba(15, 23, 42, .25);
 }
-.sw-head { display: flex; align-items: center; gap: 10px; padding: 14px 14px 14px 16px; color: #fff; background: linear-gradient(135deg, #1E3A8A, #2563EB 55%, #0891B2); }
+.sw-head { display: flex; align-items: center; gap: 10px; padding: 14px 14px 14px 16px; color: #fff; background: linear-gradient(135deg, #1B1B3A, #2E2B63 60%, #C2570C); }
 .sw-head-icon { width: 36px; height: 36px; border-radius: 12px; background: rgba(255, 255, 255, .18); display: grid; place-items: center; }
 .sw-head-text { flex: 1; min-width: 0; }
 .sw-head-text strong { display: block; font-size: 15px; }

@@ -40,9 +40,9 @@ onMounted(() => { loadSupportStatus() })
 
 <style scoped>
 .sb { display: flex; align-items: center; gap: 14px; padding: 14px 16px; border-radius: 16px; margin-bottom: 18px; border: 1px solid; }
-.sb.open { background: linear-gradient(135deg, rgba(37, 99, 235, .08), rgba(8, 145, 178, .10)); border-color: rgba(8, 145, 178, .35); }
+.sb.open { background: linear-gradient(135deg, rgba(194, 87, 12, .07), rgba(242, 140, 40, .10)); border-color: rgba(194, 87, 12, .30); }
 .sb.closed { background: var(--c-surface); border-color: var(--c-border); }
-.sb-icon { position: relative; width: 44px; height: 44px; border-radius: 14px; display: grid; place-items: center; color: #fff; flex-shrink: 0; background: linear-gradient(135deg, #2563EB, #0891B2); }
+.sb-icon { position: relative; width: 44px; height: 44px; border-radius: 14px; display: grid; place-items: center; color: #fff; flex-shrink: 0; background: linear-gradient(135deg, #C2570C, #F28C28); }
 .sb.closed .sb-icon { background: linear-gradient(135deg, #64748B, #94A3B8); }
 .sb-icon .material-icons { font-size: 24px; }
 .sb-dot { position: absolute; top: -3px; right: -3px; width: 12px; height: 12px; border-radius: 50%; background: #22C55E; border: 2px solid var(--c-surface); animation: sb-pulse 2s infinite; }

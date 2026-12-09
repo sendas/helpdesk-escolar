@@ -112,7 +112,7 @@ onMounted(load)
 .row-status td { background: rgba(34, 197, 94, 0.16); }
 .row-status td:first-child { border-left: 3px solid #22c55e; }
 .log-date { white-space: nowrap; color: var(--c-muted); font-size: 12px; }
-.log-ticket-link { color: var(--c-accent); text-decoration: none; font-weight: 600; }
+.log-ticket-link { color: var(--c-primary); text-decoration: none; font-weight: 600; }
 .log-ticket-link:hover { text-decoration: underline; }
 .log-ticket-title { display: block; font-size: 11px; color: var(--c-muted); font-weight: 400; max-width: 200px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .log-msg { max-width: 380px; word-break: break-word; }

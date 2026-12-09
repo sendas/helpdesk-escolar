@@ -21,7 +21,7 @@
             :class="{ selected: form.school_id === s.id }"
             @click="pickSchool(s.id)"
           >
-            <div class="hd-sel-icon" style="background:#EEF1FF">
+            <div class="hd-sel-icon" style="background:#FFF1E3">
               <span class="material-icons" style="color:var(--c-primary);font-size:18px">account_balance</span>
             </div>
             <div>
@@ -740,7 +740,7 @@ function formatSize(size: number) {
 
 .watcher-result > span {
   align-items: center;
-  background: #eef1ff;
+  background: #FFF1E3;
   border-radius: 50%;
   color: var(--c-primary);
   display: flex;
@@ -777,7 +777,7 @@ function formatSize(size: number) {
 
 .watcher-chip {
   align-items: center;
-  background: #eef1ff;
+  background: #FFF1E3;
   border: 1px solid #dbe2ff;
   border-radius: 999px;
   color: var(--c-primary);

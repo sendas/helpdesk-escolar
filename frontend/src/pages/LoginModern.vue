@@ -234,13 +234,13 @@ function closeContactForm() {
   overflow: hidden;
   display: flex;
   min-height: 100vh;
-  background: linear-gradient(160deg, #F5F8FF 0%, #EFF6FF 55%, #ECFEFF 100%);
+  background: linear-gradient(160deg, #FFFAF3 0%, #FFF4E6 55%, #FFF8EC 100%);
 }
 .dark .lg-wrap { background: linear-gradient(160deg, #0F1117 0%, #0F172A 60%, #0D1A1C 100%); }
 
 .lg-bg-blob { position: absolute; border-radius: 50%; filter: blur(60px); pointer-events: none; opacity: .55; }
-.lg-bg-blob-1 { width: 380px; height: 380px; left: -120px; top: -120px; background: #A5B4FC; }
-.lg-bg-blob-2 { width: 320px; height: 320px; left: 25%; bottom: -160px; background: #99F6E4; }
+.lg-bg-blob-1 { width: 380px; height: 380px; left: -120px; top: -120px; background: #FFD7A8; }
+.lg-bg-blob-2 { width: 320px; height: 320px; left: 25%; bottom: -160px; background: #FFE9A3; }
 .dark .lg-bg-blob { opacity: .18; }
 
 /* ── Left (form) ── */
@@ -283,7 +283,7 @@ function closeContactForm() {
   margin-bottom: 14px;
 }
 .lg-badge .material-icons { font-size: 15px; }
-.dark .lg-badge { color: #93C5FD; background: rgba(96, 165, 250, .16); }
+.dark .lg-badge { color: #93C5FD; background: rgba(246, 160, 77, .16); }
 
 .lg-title {
   font-size: 34px;
@@ -325,11 +325,11 @@ function closeContactForm() {
   color: #fff;
   cursor: pointer;
   background: linear-gradient(135deg, var(--c-primary), var(--c-primary-strong));
-  box-shadow: 0 10px 22px rgba(64, 87, 216, .22);
+  box-shadow: 0 10px 22px rgba(194, 87, 12, .22);
   transition: transform .15s ease, box-shadow .15s ease;
 }
-.lg-btn-main:hover { transform: translateY(-1px); box-shadow: 0 14px 28px rgba(64, 87, 216, .3); }
-.dark .lg-btn-main { background: linear-gradient(135deg, #5363E6, #3A48C4); box-shadow: 0 10px 22px rgba(0, 0, 0, .35); }
+.lg-btn-main:hover { transform: translateY(-1px); box-shadow: 0 14px 28px rgba(194, 87, 12, .3); }
+.dark .lg-btn-main { background: linear-gradient(135deg, #D8691A, #A8480A); box-shadow: 0 10px 22px rgba(0, 0, 0, .35); }
 .lg-btn-main:disabled { opacity: .6; cursor: not-allowed; transform: none; }
 
 .lg-ms-logo {
@@ -422,18 +422,18 @@ function closeContactForm() {
   align-items: center;
   padding: 48px 56px;
   color: var(--c-text);
-  background: linear-gradient(145deg, #EEF4FF 0%, #E6F0FF 50%, #E3F7F4 100%);
-  border: 1px solid rgba(37, 99, 235, .1);
-  box-shadow: 0 20px 50px rgba(37, 99, 235, .08);
+  background: linear-gradient(145deg, #FFF6EA 0%, #FFEFDB 50%, #FFF8EC 100%);
+  border: 1px solid rgba(194, 87, 12, .1);
+  box-shadow: 0 20px 50px rgba(194, 87, 12, .08);
 }
 .dark .lg-right {
   background: linear-gradient(145deg, #151B2B 0%, #131C30 55%, #10232A 100%);
-  border-color: rgba(96, 165, 250, .14);
+  border-color: rgba(246, 160, 77, .14);
   box-shadow: none;
 }
 .lg-right-blob { position: absolute; border-radius: 50%; pointer-events: none; }
-.lg-right-blob-1 { width: 340px; height: 340px; right: -110px; top: -110px; background: rgba(37, 99, 235, .07); }
-.lg-right-blob-2 { width: 260px; height: 260px; left: -80px; bottom: -120px; background: rgba(20, 184, 166, .12); }
+.lg-right-blob-1 { width: 340px; height: 340px; right: -110px; top: -110px; background: rgba(194, 87, 12, .07); }
+.lg-right-blob-2 { width: 260px; height: 260px; left: -80px; bottom: -120px; background: rgba(255, 196, 61, .12); }
 
 .lg-right-inner { position: relative; max-width: 520px; }
 .lg-right-org { font-size: 24px; font-weight: 800; line-height: 1.2; margin-bottom: 6px; color: var(--c-text); }
@@ -452,10 +452,10 @@ function closeContactForm() {
   padding: 10px;
   border-radius: 16px;
   background: rgba(255, 255, 255, .55);
-  border: 1px solid rgba(37, 99, 235, .12);
+  border: 1px solid rgba(194, 87, 12, .12);
   margin-bottom: 26px;
 }
-.dark .lg-mock { background: rgba(255, 255, 255, .04); border-color: rgba(96, 165, 250, .14); }
+.dark .lg-mock { background: rgba(255, 255, 255, .04); border-color: rgba(246, 160, 77, .14); }
 .lg-mock-row {
   display: flex; align-items: center; gap: 10px;
   padding: 10px 14px;
@@ -480,9 +480,9 @@ function closeContactForm() {
   padding: 12px 14px;
   border-radius: 14px;
   background: rgba(255, 255, 255, .7);
-  border: 1px solid rgba(37, 99, 235, .08);
+  border: 1px solid rgba(194, 87, 12, .08);
 }
-.dark .lg-features li { background: rgba(255, 255, 255, .04); border-color: rgba(96, 165, 250, .12); }
+.dark .lg-features li { background: rgba(255, 255, 255, .04); border-color: rgba(246, 160, 77, .12); }
 .lg-feat-icon {
   width: 34px; height: 34px; border-radius: 10px; flex-shrink: 0;
   display: grid; place-items: center;

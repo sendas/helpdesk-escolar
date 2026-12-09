@@ -392,7 +392,7 @@ function statusLabel(s: string, short = false) {
 }
 .cat-chip {
   display: inline-block; font-size: 12px; font-weight: 600; color: var(--c-primary);
-  background: rgba(64, 87, 216, .08); border-radius: 999px; padding: 3px 10px; white-space: nowrap;
+  background: rgba(194, 87, 12, .08); border-radius: 999px; padding: 3px 10px; white-space: nowrap;
   max-width: 140px; overflow: hidden; text-overflow: ellipsis; vertical-align: middle;
 }
 .dark .cat-chip { background: rgba(99, 125, 255, .16); color: #A5B4FC; }

@@ -1,10 +1,21 @@
-export const APP_VERSION = '2.20.0'
+export const APP_VERSION = '2.21.0'
 export const APP_VERSION_DATE = '2026-12-09'
-export const APP_VERSION_TIME = '21:36'
+export const APP_VERSION_TIME = '21:51'
 
 export const APP_CREDIT = 'Um projeto desenvolvido por Pedro Sendas Pereira, professor de informática do Agrupamento de Escolas Eça de Queirós.'
 
 export const RELEASE_NOTES = [
+  {
+    version: '2.21.0',
+    date: '2026-12-09',
+    time: '21:51',
+    title: 'Cores do Eça Ajuda',
+    changes: [
+      'A app passa a usar as cores da marca: laranja nos botões, ligações e menu, azul-escuro no painel inicial e fundos creme, também no modo escuro.',
+      'As cores dos estados e das prioridades dos tickets ficam iguais, para não confundir.',
+      'O botão de ajuda no canto e a faixa do suporte passam a laranja.',
+    ],
+  },
   {
     version: '2.20.0',
     date: '2026-12-09',

@@ -486,7 +486,7 @@ watch(() => route.query.c, (c) => { if (c && Number(c) !== current.value?.id) se
 .chat-item.waiting { background: rgba(245, 158, 11, .1); }
 .chat-item.done { opacity: .7; }
 .chat-avatar { position: relative; width: 38px; height: 38px; border-radius: 50%; flex-shrink: 0; display: grid; place-items: center; font-size: 13px; font-weight: 800; color: #fff; background: linear-gradient(135deg, #2563EB, #0891B2); }
-.chat-avatar.group { border-radius: 12px; background: linear-gradient(135deg, #4057D8, #7C3AED); }
+.chat-avatar.group { border-radius: 12px; background: linear-gradient(135deg, #1B1B3A, #C2570C); }
 .chat-avatar.support { background: linear-gradient(135deg, #F59E0B, #EA580C); }
 .chat-avatar .material-icons { font-size: 19px; }
 .chat-online { position: absolute; right: -1px; bottom: -1px; width: 11px; height: 11px; border-radius: 50%; background: #22C55E; border: 2px solid var(--c-surface); }

@@ -6,16 +6,16 @@
   --font-serif: 'Lora', Georgia, serif;
   --font-sans:  'Inter', system-ui, sans-serif;
 
-  --c-primary:      #4057D8;
-  --c-primary-soft: #EDF1FF;
-  --c-primary-strong:#2F3FB8;
-  --c-accent:       #14B8A6;
-  --c-accent-soft:  #E6FFFA;
-  --c-bg:           #F5F7FB;
+  --c-primary:      #C2570C;
+  --c-primary-soft: #FFF1E3;
+  --c-primary-strong:#9A3F06;
+  --c-accent:       #F28C28;
+  --c-accent-soft:  #FFF6E0;
+  --c-bg:           #F8F5EF;
   --c-surface:      #FFFFFF;
-  --c-surface-soft: #FAFBFF;
-  --c-border:       #E3E7F2;
-  --c-text:         #1A1B2E;
+  --c-surface-soft: #FFFCF6;
+  --c-border:       #EAE3D7;
+  --c-text:         #1B1B3A;
   --c-muted:        #6B7280;
   --c-sidebar-bg:   #FFFFFF;
 
@@ -40,11 +40,11 @@
 
 /* dark mode */
 .dark {
-  --c-primary:    #6D7DFF;
-  --c-primary-soft: rgba(109, 125, 255, .16);
-  --c-primary-strong:#94A3FF;
-  --c-accent:     #2DD4BF;
-  --c-accent-soft: rgba(45, 212, 191, .14);
+  --c-primary:    #F6A04D;
+  --c-primary-soft: rgba(246, 160, 77, .16);
+  --c-primary-strong:#FFC285;
+  --c-accent:     #FFB561;
+  --c-accent-soft: rgba(255, 181, 97, .14);
   --c-bg:         #0D111A;
   --c-surface:    #171C29;
   --c-surface-soft:#111827;
@@ -60,7 +60,7 @@
   --c-border:       #E8E9F0;
   --c-text:         #1A1B2E;
   --c-muted:        #6B7280;
-  --c-primary-soft: #EEF1FF;
+  --c-primary-soft: #FFF1E3;
 }
 
 .dark .hd-login-wrap {
@@ -69,7 +69,7 @@
   --c-border:       #2D3048;
   --c-text:         #F4F5F8;
   --c-muted:        #C5CAD6;
-  --c-primary-soft: #1E2456;
+  --c-primary-soft: #3A2414;
 }
 
 /* ── Base ───────────────────────────────────────── */
@@ -78,8 +78,8 @@
 body {
   font-family: var(--font-sans);
   background:
-    radial-gradient(circle at top left, rgba(64, 87, 216, .10), transparent 32rem),
-    radial-gradient(circle at top right, rgba(20, 184, 166, .09), transparent 28rem),
+    radial-gradient(circle at top left, rgba(194, 87, 12, .10), transparent 32rem),
+    radial-gradient(circle at top right, rgba(255, 196, 61, .09), transparent 28rem),
     var(--c-bg);
   color: var(--c-text);
   font-size: 14px;
@@ -89,8 +89,8 @@ body {
 
 .dark body {
   background:
-    radial-gradient(circle at top left, rgba(109, 125, 255, .14), transparent 30rem),
-    radial-gradient(circle at top right, rgba(45, 212, 191, .10), transparent 26rem),
+    radial-gradient(circle at top left, rgba(246, 160, 77, .14), transparent 30rem),
+    radial-gradient(circle at top right, rgba(255, 181, 97, .10), transparent 26rem),
     var(--c-bg);
 }
 
@@ -104,15 +104,15 @@ h1, h2, h3 { font-family: var(--font-serif); font-weight: 500; margin: 0; }
   box-shadow: var(--shadow-sm);
   transition: border-color .18s ease, box-shadow .18s ease, transform .18s ease;
 }
-.hd-card:hover { border-color: rgba(64, 87, 216, .22); box-shadow: var(--shadow-md); }
-.dark .hd-card:hover { border-color: rgba(109, 125, 255, .30); }
+.hd-card:hover { border-color: rgba(194, 87, 12, .22); box-shadow: var(--shadow-md); }
+.dark .hd-card:hover { border-color: rgba(246, 160, 77, .30); }
 
 /* ── Sidebar ────────────────────────────────────── */
 .hd-sidebar {
   width: 260px;
   min-height: 100vh;
   background:
-    linear-gradient(180deg, rgba(64, 87, 216, .05), transparent 220px),
+    linear-gradient(180deg, rgba(194, 87, 12, .05), transparent 220px),
     var(--c-sidebar-bg);
   border-right: 1px solid var(--c-border);
   display: flex;
@@ -193,8 +193,8 @@ h1, h2, h3 { font-family: var(--font-serif); font-weight: 500; margin: 0; }
   justify-content: center;
   width: 28px;
 }
-.hd-nav-item .material-icons { background: rgba(64, 87, 216, .10); color: #4057D8; }
-.hd-nav-item:nth-child(3n) .material-icons { background: rgba(20, 184, 166, .12); color: #0D9488; }
+.hd-nav-item .material-icons { background: rgba(194, 87, 12, .10); color: #C2570C; }
+.hd-nav-item:nth-child(3n) .material-icons { background: rgba(255, 196, 61, .18); color: #A16207; }
 .hd-nav-item:nth-child(4n) .material-icons { background: rgba(245, 158, 11, .13); color: #D97706; }
 .hd-nav-item:nth-child(5n) .material-icons { background: rgba(124, 58, 237, .11); color: #7C3AED; }
 .hd-nav-item:nth-child(6n) .material-icons { background: rgba(8, 145, 178, .12); color: #0891B2; }
@@ -292,7 +292,7 @@ h1, h2, h3 { font-family: var(--font-serif); font-weight: 500; margin: 0; }
   transition: background .15s;
   position: relative;
 }
-.hd-icon-btn:hover { background: var(--c-primary-soft); border-color: rgba(64, 87, 216, .24); color: var(--c-primary); }
+.hd-icon-btn:hover { background: var(--c-primary-soft); border-color: rgba(194, 87, 12, .24); color: var(--c-primary); }
 .hd-icon-btn .material-icons { font-size: 18px; }
 .hd-notif-dot {
   position: absolute;
@@ -378,7 +378,7 @@ h1, h2, h3 { font-family: var(--font-serif); font-weight: 500; margin: 0; }
 /* ── KPI stat card ──────────────────────────────── */
 .hd-stat {
   background:
-    linear-gradient(135deg, rgba(64, 87, 216, .05), transparent 58%),
+    linear-gradient(135deg, rgba(194, 87, 12, .05), transparent 58%),
     var(--c-surface);
   border: 1px solid var(--c-border);
   border-radius: var(--radius-md);
@@ -448,7 +448,7 @@ h1, h2, h3 { font-family: var(--font-serif); font-weight: 500; margin: 0; }
 .hd-btn:disabled { opacity: .5; cursor: not-allowed; }
 .hd-btn-primary {
   background: linear-gradient(135deg, var(--c-primary), var(--c-primary-strong));
-  box-shadow: 0 10px 20px rgba(64, 87, 216, .18);
+  box-shadow: 0 10px 20px rgba(194, 87, 12, .18);
   color: #fff;
 }
 .hd-btn-primary .material-icons { color: rgba(255,255,255,.92); }
@@ -686,7 +686,7 @@ h1, h2, h3 { font-family: var(--font-serif); font-weight: 500; margin: 0; }
 }
 .hd-login-right {
   flex: 1;
-  background: #EEF1FF;
+  background: #FFF1E3;
   display: flex;
   flex-direction: column;
   justify-content: center;
@@ -808,7 +808,7 @@ h1, h2, h3 { font-family: var(--font-serif); font-weight: 500; margin: 0; }
   --c-surface-soft: #060607;
   --c-border:       #232428;
   --c-sidebar-bg:   #000000;
-  --c-primary-soft: rgba(109, 125, 255, .14);
+  --c-primary-soft: rgba(246, 160, 77, .14);
   --shadow-sm: none;
   --shadow-md: 0 0 0 1px #2A2B31;
 }
@@ -837,3 +837,7 @@ h1, h2, h3 { font-family: var(--font-serif); font-weight: 500; margin: 0; }
 .me-item:hover { background: var(--c-primary-soft); }
 .me-item.danger:hover { background: rgba(220, 38, 38, .1); color: #DC2626; }
 .me-item.danger:hover .material-icons { color: #DC2626; }
+
+/* Cores da marca Eça Ajuda nos componentes do Quasar (color="primary", text-primary, bg-primary) */
+:root { --q-primary: #C2570C; --q-secondary: #1B1B3A; --q-accent: #F28C28; }
+.dark { --q-primary: #F6A04D; }

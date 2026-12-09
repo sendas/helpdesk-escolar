@@ -230,8 +230,8 @@ function statusLabel(s: string) {
   margin-bottom: 20px;
   border-radius: 20px;
   color: #fff;
-  background: linear-gradient(120deg, #1E3A8A 0%, #2563EB 50%, #0891B2 100%);
-  box-shadow: 0 18px 40px rgba(37, 99, 235, .25);
+  background: linear-gradient(120deg, #1B1B3A 0%, #2E2B63 58%, #C2570C 100%);
+  box-shadow: 0 18px 40px rgba(27, 27, 58, .28);
 }
 
 .hero-blob {
@@ -241,7 +241,7 @@ function statusLabel(s: string) {
   pointer-events: none;
 }
 .hero-blob-1 { width: 260px; height: 260px; right: -60px; top: -90px; background: rgba(255, 255, 255, .12); }
-.hero-blob-2 { width: 180px; height: 180px; left: 38%; bottom: -110px; background: rgba(20, 184, 166, .35); }
+.hero-blob-2 { width: 180px; height: 180px; left: 38%; bottom: -110px; background: rgba(255, 196, 61, .35); }
 
 .hero-content { position: relative; flex: 1; min-width: 0; }
 
@@ -291,7 +291,7 @@ function statusLabel(s: string) {
 
 .hero-btn-solid {
   background: #fff;
-  color: #4338CA;
+  color: #C2570C;
   box-shadow: 0 8px 18px rgba(15, 23, 42, .18);
 }
 .recent-empty .hero-btn-solid {
@@ -425,7 +425,7 @@ function statusLabel(s: string) {
   white-space: nowrap;
   padding: 6px 10px;
   border-radius: 8px;
-  background: var(--c-primary-soft, rgba(64, 87, 216, .1));
+  background: var(--c-primary-soft, rgba(194, 87, 12, .1));
 }
 .section-link .material-icons { font-size: 16px; }
 .section-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }

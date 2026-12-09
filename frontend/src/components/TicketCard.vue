@@ -52,7 +52,7 @@ const statusLabel = computed(() => labelFor(props.ticket.status))
 .tcard-meta { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; min-width: 0; }
 .tcard-school { font-size: 11.5px; font-weight: 800; letter-spacing: .04em; color: #0E7490; background: #CFFAFE; border: 1px solid #A5F3FC; border-radius: 8px; padding: 1px 7px; }
 .dark .tcard-school { color: #A5F3FC; background: rgba(8, 145, 178, .2); border-color: rgba(34, 211, 238, .35); }
-.tcard-cat { font-size: 12px; font-weight: 600; color: var(--c-primary); background: rgba(64, 87, 216, .08); border-radius: 999px; padding: 2px 9px; max-width: 160px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tcard-cat { font-size: 12px; font-weight: 600; color: var(--c-primary); background: rgba(194, 87, 12, .08); border-radius: 999px; padding: 2px 9px; max-width: 160px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .dark .tcard-cat { background: rgba(99, 125, 255, .16); color: #A5B4FC; }
 .tcard-person { font-size: 13px; color: var(--c-muted); min-width: 0; display: flex; }
 </style>

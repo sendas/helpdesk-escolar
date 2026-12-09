@@ -1065,7 +1065,7 @@ async function removeArticle(id: number) {
 .dark-preview.grey span { background: #171C29; border: 1px solid #293247; }
 .dark-preview.black { background: #000; }
 .dark-preview.black span { background: #0B0B0C; border: 1px solid #232428; }
-.dark-preview span:first-child { width: 60%; background: #6D7DFF; border: 0; }
+.dark-preview span:first-child { width: 60%; background: #F6A04D; border: 0; }
 .design-choice {
   display: inline-flex;
   overflow: hidden;
