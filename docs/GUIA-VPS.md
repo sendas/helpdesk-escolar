@@ -1,5 +1,9 @@
 # Passar o Helpdesk do NAS para o VPS
 
+> **Feito a 06/12/2026.** O Eça Ajuda corre no VPS, em `https://ajuda.queiroz.pt`, e atualiza-se sozinho a partir da
+> `main` (`scripts/vps/atualizar.sh` do repositório do site, de 5 em 5 minutos). Este guia fica como registo de como foi feito
+> e para o caso de ser preciso repetir a mudança para outro servidor.
+
 Este guia continua o do site do agrupamento (`site-agrupamento/docs/PRODUCAO.md`). Faça primeiro as **Partes 1 a 11**
 desse guia (ou o script `migrar-para-vps.sh`): no fim tem o VPS com o seu utilizador (`pedro`), firewall, Docker e Caddy,
 e o site a funcionar. Aqui fica o resto, só para o Helpdesk.

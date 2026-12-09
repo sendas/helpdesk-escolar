@@ -15,11 +15,15 @@ Sem este push, o servidor de produção nunca recebe o código novo.
 
 ## Servidor de Produção
 
-Endereço: `https://ajuda.queiroz.pt` (já em uso; `FRONTEND_URL` e o endereço de retorno do Entra ID usam-no;
-o antigo `helpdesk.techpro.pt` só reencaminha). A passar do NAS (Unraid) para um VPS Ubuntu (PTisp):
-passo a passo em `docs/GUIA-VPS.md`.
-No VPS: pasta `/opt/helpdesk`, ficheiro `docker-compose.vps.yml`, portas só em 127.0.0.1 (Caddy → 8085).
-Atualizar, em qualquer dos dois: `sh <pasta>/atualizar.sh` (escolhe o ficheiro do Docker sozinho).
+**Em produção no VPS da PTisp desde 06/12/2026**, em `https://ajuda.queiroz.pt` (o NAS deixou de ser o servidor; o antigo
+`helpdesk.techpro.pt` mostra um aviso com o endereço novo). No VPS: pasta `/opt/helpdesk`, ficheiro `docker-compose.vps.yml`,
+portas só em 127.0.0.1 (Caddy → 8085), utilizador `pagina`.
+**Atualizações:** o `scripts/vps/atualizar.sh` do repositório do site corre de 5 em 5 minutos no VPS e, quando a `main`
+deste repositório tem um commit novo, corre `sh atualizar.sh` em `/opt/helpdesk` (cópia da base de dados, `git pull`,
+reconstrução). Ou seja: depois do push para a `main`, a versão nova entra sozinha em poucos minutos.
+Para forçar já, do computador: `ssh -t pagina@IP_DO_VPS '/opt/site-agrupamento/scripts/vps/atualizar.sh ajuda'`;
+para ver o estado: `... atualizar.sh --estado`. O `docs/GUIA-VPS.md` descreve como foi feita a mudança (histórico).
+As secções NAS abaixo ficam só para referência.
 
 ### NAS (Unraid)
 
