@@ -1,10 +1,19 @@
-export const APP_VERSION = '2.21.1'
+export const APP_VERSION = '2.21.2'
 export const APP_VERSION_DATE = '2026-12-15'
-export const APP_VERSION_TIME = '09:32'
+export const APP_VERSION_TIME = '21:47'
 
 export const APP_CREDIT = 'Um projeto desenvolvido por Pedro Sendas Pereira, professor de informática do Agrupamento de Escolas Eça de Queirós.'
 
 export const RELEASE_NOTES = [
+  {
+    version: '2.21.2',
+    date: '2026-12-15',
+    time: '21:47',
+    title: 'Emails para fora da escola voltam a ser entregues',
+    changes: [
+      'Corrigido: desde a 2.20.0, os emails do Eça Ajuda saíam sem remetente válido (o nome «Eça Ajuda», com «ç», escondia o endereço). O Gmail e outros serviços fora da escola recusavam-nos como spam.',
+    ],
+  },
   {
     version: '2.21.1',
     date: '2026-12-15',

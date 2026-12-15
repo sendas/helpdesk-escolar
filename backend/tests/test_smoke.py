@@ -167,3 +167,24 @@ def test_conta_de_aluno_e_recusada():
     assert azure_access.is_student_directory_user(None, "Alunos")
     assert azure_access.is_student_directory_user("CN=X,OU=_Alunos,OU=AEEQ,DC=queiroz,DC=local", None)
     assert not azure_access.is_student_directory_user("CN=Y,OU=Docentes,OU=AEEQ,DC=queiroz,DC=local", "Docente")
+
+
+async def test_email_from_tem_endereco_com_nome_acentuado(monkeypatch):
+    """O nome do remetente com acentos (Eça Ajuda) não pode esconder o endereço: sem ele, o Gmail recusa o email."""
+    from email import message_from_string
+    from email.header import decode_header, make_header
+    from email.utils import parseaddr
+    from fastapi_mail import FastMail, MessageSchema, MessageType
+    from app.config import settings
+    from app.services import email_service
+
+    monkeypatch.setattr(settings, "mail_from", "helpdesk_aeeq@queiroz.pt")
+    monkeypatch.setattr(settings, "mail_from_name", "Eça Ajuda")
+    monkeypatch.setattr(settings, "mail_server", "smtp.example")
+    fm = FastMail(email_service._get_conf())
+    msg = MessageSchema(subject="Teste", recipients=["a@example.com"], body="<p>x</p>", subtype=MessageType.html)
+    raw = (await fm._FastMail__prepare_message(msg, None)).as_string()
+    parsed = message_from_string(raw)
+    nome, endereco = parseaddr(parsed["From"])
+    assert endereco == "helpdesk_aeeq@queiroz.pt"
+    assert str(make_header(decode_header(nome))) == "Eça Ajuda"

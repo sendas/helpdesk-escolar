@@ -67,12 +67,29 @@ async def send_provider_email(to_email: str, event: str, ticket_data: dict, thre
         _forced_message_id.reset(token)
 
 
+def _from_name() -> str | None:
+    """Sender name already MIME-encoded.
+
+    fastapi-mail writes the From header as f"{name} <{address}>". With a non-ASCII name ("Eça Ajuda") Python then
+    encodes the whole string, address included, as one encoded-word: the header has no usable address, Office 365
+    drops it and Gmail rejects the message ("'From' header is missing", 550 5.7.350). Encoding only the name keeps
+    the address readable: From: =?utf-8?q?E=C3=A7a_Ajuda?= <helpdesk@...>.
+    """
+    name = (settings.mail_from_name or "").strip()
+    if not name:
+        return None
+    if name.isascii():
+        return name
+    from email.header import Header
+    return Header(name, "utf-8").encode()
+
+
 def _get_conf() -> ConnectionConfig:
     return ConnectionConfig(
         MAIL_USERNAME=settings.mail_username,
         MAIL_PASSWORD=settings.mail_password,
         MAIL_FROM=settings.mail_from,
-        MAIL_FROM_NAME=settings.mail_from_name or None,
+        MAIL_FROM_NAME=_from_name(),
         MAIL_PORT=settings.mail_port,
         MAIL_SERVER=settings.mail_server,
         MAIL_STARTTLS=settings.mail_starttls,
