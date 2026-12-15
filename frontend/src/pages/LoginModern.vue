@@ -149,6 +149,7 @@
 <script setup lang="ts">
 import NoAccessContactForm from '../components/NoAccessContactForm.vue'
 import { errorMessage } from '../utils/feedback'
+import { erroDaEntrada } from '../utils/loginErro'
 import { computed, onMounted, ref } from 'vue'
 import { useAuthStore } from '../stores/auth'
 import { getPublicSettings } from '../api/settings'
@@ -178,6 +179,7 @@ const features = [
 ]
 
 onMounted(async () => {
+  error.value = erroDaEntrada()
   setLoginDark(false)
   try {
     const s = await getPublicSettings()

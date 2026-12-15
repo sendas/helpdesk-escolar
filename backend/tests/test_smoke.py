@@ -118,3 +118,52 @@ async def test_resolved_and_closed_count_in_weekly_stats(client, people, api):
     await client.patch(f"{api}/tickets/{a}", headers=people["tec"]["h"], json={"status": "in_progress"})
     stats = (await client.get(f"{api}/admin/stats", headers=people["adm"]["h"])).json()
     assert stats["weekly"][-1]["resolved"] == before + 1
+
+
+@pytest.mark.asyncio(loop_scope="session")
+async def test_azure_callback_volta_ao_login_com_mensagem(client, monkeypatch):
+    """Uma entrada Microsoft recusada volta à página de entrada com ?erro=..., nunca mostra o JSON do erro."""
+    from app.services import azure_auth
+
+    # Microsoft devolveu erro (consentimento, cancelado, ...)
+    r = await client.get("/api/v1/auth/azure-callback?error=access_denied")
+    assert r.status_code in (302, 307) and r.headers["location"].endswith("/login?erro=microsoft")
+
+    # pedido expirado (state diferente do da sessão)
+    r = await client.get("/api/v1/auth/azure-callback?code=abc&state=outro")
+    assert r.status_code in (302, 307) and r.headers["location"].endswith("/login?erro=expirou")
+
+    # conta de aluno
+    async def recusa(code):
+        raise azure_auth.LoginRecusado("aluno")
+
+    monkeypatch.setattr(azure_auth, "exchange_code_for_user", recusa)
+    monkeypatch.setattr(azure_auth, "get_azure_login_url", lambda state: _url(state))
+    from app.config import settings
+    monkeypatch.setattr(settings, "azure_ad_enabled", True)
+    monkeypatch.setattr(settings, "azure_client_id", "x")
+    r = await client.get("/api/v1/auth/azure-login")
+    state = r.headers["location"].split("state=")[1]
+    r = await client.get(f"/api/v1/auth/azure-callback?code=abc&state={state}")
+    assert r.status_code in (302, 307) and r.headers["location"].endswith("/login?erro=aluno")
+
+    # falha genérica (por exemplo, sem resposta da Microsoft)
+    async def falha(code):
+        return None
+
+    monkeypatch.setattr(azure_auth, "exchange_code_for_user", falha)
+    r = await client.get("/api/v1/auth/azure-login")
+    state = r.headers["location"].split("state=")[1]
+    r = await client.get(f"/api/v1/auth/azure-callback?code=abc&state={state}")
+    assert r.headers["location"].endswith("/login?erro=falhou")
+
+
+async def _url(state):
+    return f"https://login.example/?state={state}"
+
+
+def test_conta_de_aluno_e_recusada():
+    from app.services import azure_access
+    assert azure_access.is_student_directory_user(None, "Alunos")
+    assert azure_access.is_student_directory_user("CN=X,OU=_Alunos,OU=AEEQ,DC=queiroz,DC=local", None)
+    assert not azure_access.is_student_directory_user("CN=Y,OU=Docentes,OU=AEEQ,DC=queiroz,DC=local", "Docente")

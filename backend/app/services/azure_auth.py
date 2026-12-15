@@ -8,6 +8,14 @@ from app.services import azure_access
 
 logger = logging.getLogger(__name__)
 
+class LoginRecusado(Exception):
+    """A conta existe na Microsoft mas não pode usar o Eça Ajuda (por exemplo, conta de aluno)."""
+
+    def __init__(self, motivo: str):
+        super().__init__(motivo)
+        self.motivo = motivo
+
+
 # Seconds per HTTP call to login.microsoftonline.com — without it a stalled connection hangs forever
 MSAL_TIMEOUT = 20
 
@@ -69,8 +77,8 @@ async def exchange_code_for_user(code: str) -> dict | None:
     onprem_dn = profile.get("onPremisesDistinguishedName")
     department = profile.get("department")
     if not azure_access.is_allowed_directory_user(onprem_dn, department):
-        logger.warning("Login Microsoft recusado para %s: fora das OUs permitidas (%s)", email, onprem_dn or department)
-        return None
+        logger.warning("Login Microsoft recusado para %s: conta de aluno (%s)", email, onprem_dn or department)
+        raise LoginRecusado("aluno")
 
     role = azure_access.role_from_directory_user(onprem_dn, department)
     is_admin = await _check_admin_group(access_token) or azure_access.is_email_admin(email) or role.value == "admin"

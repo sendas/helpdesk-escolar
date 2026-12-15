@@ -158,15 +158,23 @@ async def azure_callback(
     error_description: str | None = None,
     db: AsyncSession = Depends(get_db),
 ):
+    # Every failure goes back to the login page with ?erro=<motivo>: the page shows a clear message
+    # (before, the browser showed the raw JSON error, with broken accents)
+    def voltar(motivo: str) -> RedirectResponse:
+        return RedirectResponse(f"{settings.frontend_url}/login?erro={motivo}")
+
     if error or not code:
-        # Microsoft sends the user back with ?error=... (consent missing, user not assigned to the app, ...)
+        # Microsoft sends the user back with ?error=... (consent missing, user not assigned to the app, cancelled, ...)
         logging.getLogger(__name__).error("Login Microsoft devolveu erro: %s — %s", error, (error_description or "")[:300])
-        raise HTTPException(status_code=401, detail="A Microsoft recusou a entrada. Contacte o administrador do helpdesk.")
+        return voltar("microsoft")
     if state != request.session.get("oauth_state"):
-        raise HTTPException(status_code=400, detail="O pedido de entrada expirou. Tente entrar novamente.")
-    user_info = await azure_auth.exchange_code_for_user(code)
+        return voltar("expirou")
+    try:
+        user_info = await azure_auth.exchange_code_for_user(code)
+    except azure_auth.LoginRecusado as e:
+        return voltar(e.motivo)
     if not user_info:
-        raise HTTPException(status_code=401, detail="A autenticação Microsoft falhou. Tente novamente.")
+        return voltar("falhou")
     user = await get_or_create_user(db, user_info)
     token = jwt_service.create_access_token({"sub": str(user.id), "role": user.role})
     return RedirectResponse(f"{settings.frontend_url}/auth/callback#token={token}")
