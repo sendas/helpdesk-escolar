@@ -18,7 +18,7 @@
       <!-- Marca Eça Ajuda (da família Eça TIC, Apps, Joga e Aprende, Avalia) -->
       <router-link class="hd-sidebar-logo brand-eca" to="/dashboard" @click="mobileMenuOpen = false" :title="settings.org_name">
         <img class="brand-eca-nome" src="/marca/eca-ajuda-nome.svg" alt="Eça Ajuda" />
-        <div class="hd-sidebar-logo-sub">{{ settings.org_name }}<template v-if="roleLabel"> · {{ roleLabel }}</template></div>
+        <div class="hd-sidebar-logo-sub"><img :src="settings.logo_url || '/marca/agrupamento.svg'" alt="" class="brand-org-logo" />{{ settings.org_name }}<template v-if="roleLabel"> · {{ roleLabel }}</template></div>
       </router-link>
 
       <nav class="hd-nav">
@@ -605,6 +605,8 @@ onBeforeUnmount(() => {
 .brand-eca { text-decoration: none; flex-direction: column; align-items: flex-start; gap: 8px; padding: 16px 18px 14px; }
 .brand-eca-nome { height: 58px; width: auto; display: block; }
 .brand-eca .hd-sidebar-logo-sub { line-height: 1.35; text-decoration: none; }
+.brand-org-logo { display: block; height: 20px; width: auto; margin-bottom: 5px; }
+.dark .brand-org-logo { background: #fff; border-radius: 6px; padding: 2px 5px; }
 .brand-eca:hover .brand-eca-nome { transform: rotate(-2deg); }
 .brand-eca-nome { transition: transform .2s ease; }
 .mobile-logo-dot {

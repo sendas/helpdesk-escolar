@@ -6,6 +6,7 @@
       <div style="display:flex;align-items:flex-start;gap:12px;margin-bottom:auto">
         <img src="/marca/eca-ajuda-nome.svg" alt="Eça Ajuda" style="height:60px;width:auto;display:block" />
         <div>
+          <img :src="settings.logo_url || '/marca/agrupamento.svg'" alt="" style="display:block;height:30px;width:auto;margin-bottom:6px" />
           <div style="font-weight:600;font-size:14px;line-height:1.3">{{ settings.org_name }}</div>
           <div style="font-size:12px;color:var(--c-muted);margin-top:2px">Centro de apoio digital</div>
         </div>
@@ -198,7 +199,7 @@ onMounted(async () => {
   try {
     const s = await getPublicSettings()
     settings.value = s
-    applyFavicon(settings.value.favicon_url || settings.value.logo_url)
+    if (s.favicon_url && s.favicon_url !== s.logo_url) applyFavicon(s.favicon_url)
     demoProfiles.value = s.demo_mode_enabled ? (s.demo_profiles || []) : []
     if (s.login_notice_enabled && s.login_notice_text) {
       loginNoticeText.value = s.login_notice_text

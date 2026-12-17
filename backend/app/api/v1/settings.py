@@ -24,7 +24,7 @@ ALLOWED_LOGO_TYPES = {"image/png", "image/jpeg", "image/svg+xml", "image/webp"}
 
 DEFAULT_SETTINGS = {
     "org_name": "Agrupamento de Escolas Eça de Queirós",
-    "logo_url": "",
+    "logo_url": "/marca/agrupamento.svg",  # logótipo do agrupamento (três ondas), vem com a app
     "favicon_url": "",
     "support_provider_name": "Empresa de apoio informático",
     "support_provider_email": "",
@@ -162,7 +162,6 @@ async def update_settings(
         with open(os.path.join(LOGO_DIR, stored_name), "wb") as f:
             f.write(content)
         data["logo_url"] = f"/uploads/branding/{stored_name}"
-        data["favicon_url"] = data["logo_url"]
 
     _write_settings(data)
     return data
@@ -446,6 +445,23 @@ def apply_settings_migrations() -> None:
 
 _settings_cache: tuple[tuple[int, int], dict] | None = None
 _settings_lock = threading.Lock()
+
+
+def logotipo_novo_do_agrupamento() -> None:
+    """Uma só vez (17/12/2026): o logótipo do agrupamento passa ao desenho novo das três ondas, que vem com a app
+    (/marca/agrupamento.svg). O carregado antes nas Configurações era o antigo; o ícone do separador volta a ser o do
+    Eça Ajuda (estava igual ao logótipo). Um logótipo carregado depois disto fica."""
+    if not os.path.exists(SETTINGS_FILE):
+        return
+    data = _read_settings()
+    if data.get("logo_agrupamento_2026"):
+        return
+    antigo = data.get("logo_url") or ""
+    data["logo_url"] = DEFAULT_SETTINGS["logo_url"]
+    if not data.get("favicon_url") or data.get("favicon_url") == antigo:
+        data["favicon_url"] = ""
+    data["logo_agrupamento_2026"] = True
+    _write_settings(data)
 
 
 def _read_settings() -> dict:

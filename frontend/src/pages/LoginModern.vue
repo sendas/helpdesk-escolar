@@ -8,7 +8,7 @@
       <div class="lg-brand">
         <img src="/marca/eca-ajuda-nome.svg" alt="Eça Ajuda" class="lg-marca" />
         <div>
-          <div class="lg-org">{{ settings.org_name }}</div>
+          <div class="lg-org"><img :src="settings.logo_url || '/marca/agrupamento.svg'" alt="" class="lg-org-logo" />{{ settings.org_name }}</div>
           <div class="lg-org-sub">Centro de apoio digital</div>
         </div>
       </div>
@@ -184,7 +184,7 @@ onMounted(async () => {
   try {
     const s = await getPublicSettings()
     settings.value = s
-    applyFavicon(settings.value.favicon_url || settings.value.logo_url)
+    if (s.favicon_url && s.favicon_url !== s.logo_url) applyFavicon(s.favicon_url)
     demoProfiles.value = s.demo_mode_enabled ? (s.demo_profiles || []) : []
     if (s.login_notice_enabled && s.login_notice_text) {
       loginNoticeText.value = s.login_notice_text
@@ -266,6 +266,8 @@ function closeContactForm() {
 }
 .lg-logo-fallback .material-icons { color: #fff; font-size: 26px; }
 .lg-org { font-weight: 700; font-size: 14px; line-height: 1.3; color: var(--c-text); }
+.lg-org-logo { display: block; height: 30px; width: auto; margin-bottom: 6px; }
+.dark .lg-org-logo { background: #fff; border-radius: 8px; padding: 3px 6px; }
 .lg-org-sub { font-size: 12px; color: var(--c-muted); margin-top: 2px; }
 
 .lg-form {

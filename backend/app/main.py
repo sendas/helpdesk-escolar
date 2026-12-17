@@ -262,6 +262,11 @@ async def lifespan(app: FastAPI):
     from app.services.bootstrap import ensure_defaults
     async with AsyncSessionLocal() as db:
         await ensure_defaults(db)
+    from app.api.v1.settings import logotipo_novo_do_agrupamento
+    try:
+        logotipo_novo_do_agrupamento()
+    except Exception:
+        logging.getLogger(__name__).exception("Não foi possível pôr o logótipo novo do agrupamento")
     from app.services.room_service import seed_rooms
     async with AsyncSessionLocal() as db:
         await seed_rooms(db)

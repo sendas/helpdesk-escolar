@@ -188,3 +188,22 @@ async def test_email_from_tem_endereco_com_nome_acentuado(monkeypatch):
     nome, endereco = parseaddr(parsed["From"])
     assert endereco == "helpdesk_aeeq@queiroz.pt"
     assert str(make_header(decode_header(nome))) == "Eça Ajuda"
+
+
+def test_logotipo_novo_do_agrupamento(tmp_path, monkeypatch):
+    """O logótipo antigo carregado nas Configurações passa ao novo, que vem com a app; o ícone do separador deixa de o copiar."""
+    import json
+    from app.api.v1 import settings as s
+    f = tmp_path / "app_settings.json"
+    f.write_text(json.dumps({"logo_url": "/uploads/branding/logo-velho.png", "favicon_url": "/uploads/branding/logo-velho.png"}))
+    monkeypatch.setattr(s, "SETTINGS_FILE", str(f))
+    monkeypatch.setattr(s, "_settings_cache", None)
+    s.logotipo_novo_do_agrupamento()
+    d = json.loads(f.read_text())
+    assert d["logo_url"] == "/marca/agrupamento.svg" and d["favicon_url"] == "" and d["logo_agrupamento_2026"]
+    # depois disso, um logótipo carregado de novo fica
+    d["logo_url"] = "/uploads/branding/outro.png"
+    f.write_text(json.dumps(d))
+    monkeypatch.setattr(s, "_settings_cache", None)
+    s.logotipo_novo_do_agrupamento()
+    assert json.loads(f.read_text())["logo_url"] == "/uploads/branding/outro.png"
